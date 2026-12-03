@@ -17,7 +17,9 @@ body{margin:0}
 html,body{height:100%;overflow:hidden;background:#ffffff;transition:background .4s}
 #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #stage{width:1280px;height:800px;flex:none;transform-origin:center center}
-#stage>div:first-child{outline:none}
+#stage canvas#ce-col3d,#stage canvas#ce-col3d-lab{height:100%!important;width:100%!important}
+#stage>div:first-child{outline:none;scrollbar-width:none}
+#stage>div:first-child::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
@@ -442,7 +444,17 @@ return { intro, film, mdl, hero, head, wipe, chain, team, pil, split, col, imp, 
   DCLite.mount(stage, document.getElementById('tpl').textContent, Component, {});
   var sc = stage.firstElementChild; sc.setAttribute('tabindex', '0');
   var s = 1;
-  function fit() { s = Math.min(innerWidth / 1280, innerHeight / 800); stage.style.transform = 'scale(' + s + ')'; }
+  // fill the browser: the design is 1280 px wide; its height follows the window's shape
+  var sticky = sc.firstElementChild && sc.firstElementChild.firstElementChild;
+  function fit() {
+    var w = innerWidth, h = innerHeight, W = 1280, H = 800;
+    if (w / h >= 1.6) { s = h / 800; W = Math.round(w / s); }        // wide screens: full height, extra width
+    else if (w / h >= 1.15) { s = w / 1280; H = Math.round(h / s); } // squarer screens: full width, extra height
+    else { s = Math.min(w / 1280, h / 800); }                         // portrait: fit the whole design
+    stage.style.width = W + 'px'; sc.style.width = W + 'px';
+    stage.style.height = H + 'px'; sc.style.height = H + 'px'; if (sticky) sticky.style.height = H + 'px';
+    stage.style.transform = 'scale(' + s + ')';
+  }
   fit(); addEventListener('resize', fit);
   // the page scrolls inside the stage: let the wheel and keys work anywhere on the screen
   addEventListener('wheel', function (e) { if (!sc.contains(e.target)) { sc.scrollTop += e.deltaY; e.preventDefault(); } }, { passive: false });
