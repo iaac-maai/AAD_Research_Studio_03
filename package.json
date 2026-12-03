@@ -1,0 +1,10 @@
+{
+  "name": "concrete-evidence",
+  "private": true,
+  "description": "Shortcuts for VS Code: open the NPM SCRIPTS panel in the Explorer and click a script to run it.",
+  "scripts": {
+    "app:setup": "npm --prefix 03_app install && npm --prefix 03_app run db:local",
+    "app": "npm --prefix 03_app run dev",
+    "website": "npx --yes http-server website/site -p 8000 -c-1"
+  }
+}
