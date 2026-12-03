@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Process</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
+<style>
+body{margin:0}
+*{font-stretch:115%}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 56px 48px; background: #0e0e0e; color: #ededea; font-family: 'Archivo', sans-serif; display: flex; gap: 56px">
+<div style="width: 760px; display: flex; flex-direction: column; gap: 16px">
+<div style="position: relative; height: 560px; background: #2b2b2b; overflow: hidden">
+<span style="position: absolute; left: 16px; top: 14px; font: 300 11px 'Archivo', sans-serif; color: #8a8a85">[ Cage photo from the mock-up ]</span>
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, transparent 0 39px, rgba(237,237,234,0.08) 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, rgba(237,237,234,0.08) 39px 40px)"></div>
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="3">
+<div style="position: absolute; left: {{b.x}}px; top: 60px; width: 10px; height: 440px; border: 1px solid #ededea"></div>
+<span style="position: absolute; left: {{b.lx}}px; top: 40px; font: 300 10px 'Archivo', sans-serif; color: #ededea">bar</span>
+</sc-for>
+<sc-for list="{{ties}}" as="t" hint-placeholder-count="5">
+<div style="position: absolute; left: 190px; top: {{t.y}}px; width: 380px; height: 6px; border: 1px solid {{t.c}}"></div>
+</sc-for>
+<div style="position: absolute; left: 590px; top: 263px; width: 1px; height: 214px; background: #ededea"></div>
+<span style="position: absolute; left: 600px; top: 360px; font: 300 12px 'Archivo', sans-serif; color: #ededea">230 mm · max 100</span>
+<div style="position: absolute; left: 190px; top: 266px; width: 380px; height: 208px; background: rgba(237,237,234,0.12); border: 1px dashed #ededea"></div>
+<sc-for list="{{markers}}" as="m" hint-placeholder-count="4">
+<div style="position: absolute; left: {{m.x}}px; top: {{m.y}}px; width: 26px; height: 26px; border: 2px solid #ededea"></div>
+</sc-for>
+</div>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+<li style="display: flex; gap: 16px; align-items: baseline; opacity: {{s.o}}">
+<span style="font: 300 11px 'Archivo', sans-serif; color: #9a9a95">{{s.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 30px; font-weight: 400; letter-spacing: 0.035em">{{s.t}}</span><span style="font-size: 13px; color: #b8b8b3">{{s.l}}</span></span>
+</li>
+</sc-for>
+</ol>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const bars = [180, 375, 565].map((x) => ({ x, lx: x - 4 }));
+const ties = [110, 170, 230, 480].map((y) => ({ y, c: '#b8b8b3' }));
+const markers = [{ x: 30, y: 40 }, { x: 700, y: 40 }, { x: 30, y: 490 }, { x: 700, y: 490 }];
+const steps = [
+['01', 'Photograph', 'One face, four markers'],
+['02', 'Detect', 'The model outlines the steel'],
+['03', 'Measure', 'Pixels become millimetres'],
+['04', 'Compare', 'Drawing and code, side by side'],
+['05', 'Fix', 'Add 2 ties, 100–330 mm below the top tie'],
+['06', 'Sign', 'A person decides']
+].map(([n, t, l]) => ({ n, t, l, o: n === '04' ? 1 : 0.4 }));
+return { bars, ties, markers, steps };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-01T15:30:00Z"
+ },
+ "title": "Concrete Evidence – website storyboard",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "00 — Intro + hero"
+  },
+  "Philosophy.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "01 — Headline + philosophy (black wipe)"
+  },
+  "Pillars.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "02 — Pillars"
+  },
+  "Vision.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "03/04 — Vision + approach"
+  },
+  "Column.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 1280,
+   "h": 800,
+   "title": "Inside a column (3D, rendered separately)"
+  },
+  "Process.dc.html": {
+   "x": 1360,
+   "y": 1320,
+   "w": 1280,
+   "h": 800,
+   "title": "07 — Process: one photo becomes evidence"
+  },
+  "Impact.dc.html": {
+   "x": 2720,
+   "y": 1320,
+   "w": 1280,
+   "h": 800,
+   "title": "05 — Impact: globe → Spain → numbers"
+  },
+  "Close.dc.html": {
+   "x": 4080,
+   "y": 1320,
+   "w": 1280,
+   "h": 800,
+   "title": "06/08/09 — We use · team · see it work"
+  },
+  "Scroll.dc.html": {
+   "x": 0,
+   "y": 2640,
+   "w": 1280,
+   "h": 800,
+   "title": "Scroll prototype — scroll inside (Play)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Philosophy.dc.html",
+  "Pillars.dc.html",
+  "Vision.dc.html",
+  "Column.dc.html",
+  "Process.dc.html",
+  "Impact.dc.html",
+  "Close.dc.html",
+  "Scroll.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -280,
+   "text": "Concrete Evidence — website storyboard (schematic)",
+   "kind": "title1",
+   "maxW": 5360
+  },
+  "n1": {
+   "x": 0,
+   "y": 860,
+   "w": 620,
+   "size": "s",
+   "text": "Motion: on load the C draws itself in hairlines, fills black, the cut opens and the page grid appears. Scroll: CONCRETE EVIDENCE stays cropped at the top."
+  },
+  "n2": {
+   "x": 1360,
+   "y": 860,
+   "w": 620,
+   "size": "s",
+   "text": "Motion: the headline builds line by line on scroll. A black band wipes in at the logo's diagonal; one word stays pinned while the next chain forms around it."
+  },
+  "n3": {
+   "x": 2720,
+   "y": 860,
+   "w": 620,
+   "size": "s",
+   "text": "Motion: each pillar is one screen. Big word left, one line right, over a full-screen grey texture that keeps zooming (concrete → steel mesh)."
+  },
+  "n4": {
+   "x": 4080,
+   "y": 860,
+   "w": 620,
+   "size": "s",
+   "text": "Motion: back to light. Giant split words slide in from opposite sides as you scroll."
+  },
+  "n5": {
+   "x": 0,
+   "y": 2180,
+   "w": 620,
+   "size": "s",
+   "text": "Pre-rendered frames (Rhino → Blender), scrubbed by scroll. Labels fade in per stage. Placeholder drawing here."
+  },
+  "n6": {
+   "x": 1360,
+   "y": 2180,
+   "w": 620,
+   "size": "s",
+   "text": "Pinned frame: the same photo moves through 6 steps. Outlines draw themselves, a mm grid appears, the drawing slides in, one gap turns white, the fix types out, a signature draws."
+  },
+  "n7": {
+   "x": 2720,
+   "y": 2180,
+   "w": 620,
+   "size": "s",
+   "text": "Dot globe rotates to Türkiye, zooms into Spain (our 4,697-point seismic grid), then three numbers count up, one per screen. Sources as tiny footnotes."
+  },
+  "n8": {
+   "x": 4080,
+   "y": 2180,
+   "w": 620,
+   "size": "s",
+   "text": "Calm light ending: list, portraits, one button. Team photos and the app link come later."
+  },
+  "n9": {
+   "x": 1360,
+   "y": 2640,
+   "w": 620,
+   "size": "s",
+   "text": "Press Play (or open full window) and scroll inside: hero → headline line by line → diagonal black wipe → chain changes → pillars over a zooming mesh → giant split words. Timing and easing are adjustable."
+  }
+ },
+ "designSystems": []
+}
