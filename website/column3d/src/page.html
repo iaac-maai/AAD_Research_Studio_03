@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concrete Evidence – Inside a column</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+*{box-sizing:border-box;font-stretch:115%}
+html,body{margin:0;background:#000;color:#ededea;font-family:'Archivo',sans-serif}
+#scroll{height:700vh}
+#stage{position:fixed;inset:0}
+#view{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+body.dragging #view{cursor:grabbing}
+#cap{position:fixed;left:48px;bottom:56px;max-width:420px;pointer-events:none}
+#cap .n{font:300 11px 'Archivo',sans-serif;letter-spacing:.1em;color:#8a8a85}
+#cap .h{display:block;font-size:54px;font-weight:600;letter-spacing:.05em;line-height:1;margin:10px 0 12px;text-transform:uppercase}
+#cap .l{font-size:18px;line-height:1.35;color:#d6d6d2}
+#cap.in{animation:up .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#dots{position:fixed;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+.dot{width:6px;height:6px;border-radius:3px;background:#4a4a46;transition:background .3s}
+.dot.on{background:#ededea}
+#hint{position:fixed;right:48px;bottom:56px;font:300 11px 'Archivo',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a8a85}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:300 12px 'Archivo',sans-serif;letter-spacing:.1em;color:#8a8a85;transition:opacity .6s}
+body.ready #load{opacity:0;pointer-events:none}
+@media (max-width:700px){#cap{left:24px;bottom:32px;right:24px}#cap .h{font-size:36px}#hint{display:none}}
+</style>
+</head>
+<body>
+<div id="scroll"></div>
+<div id="stage"><canvas id="view" aria-label="3D model of a concrete column breaking open to show its steel. Drag to turn it."></canvas></div>
+<div id="load">Loading the column…</div>
+<div id="cap"><span class="n" id="n">01</span><span class="h" id="h">A column</span><span class="l" id="l">What everyone sees.</span></div>
+<div id="dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<div id="hint">Scroll to open · drag to turn · double-click to reset</div>
+<script>window.ASSETS={glb:'col.glb',concA:'conc_albedo.jpg',concN:'conc_normal.jpg',brokA:'broken_albedo.jpg',brokN:'broken_normal.jpg'};</script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

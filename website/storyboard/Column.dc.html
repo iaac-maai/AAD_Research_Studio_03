@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inside a column</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
+<style>
+body{margin:0}
+*{font-stretch:115%}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 48px 32px; background: #0e0e0e; color: #ededea; font-family: 'Archivo', sans-serif; position: relative; display: flex; flex-direction: column; gap: 28px">
+<div style="position: relative; display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 44px; font-weight: 400; letter-spacing: 0.035em">Inside a column</span>
+<span style="font: 300 11px 'Archivo', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #9a9a95">7 scroll stages</span>
+</div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; flex-grow: 1">
+<sc-for list="{{stages}}" as="st" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: 14px; border-top: 1px solid #4a4a46; padding-top: 12px">
+<span style="font: 300 11px 'Archivo', sans-serif; letter-spacing: 0.08em; color: #9a9a95">{{st.n}}</span>
+<div style="position: relative; height: 330px; background: #141414">
+<img src="/_blob/4b90a767d96b695281b3d2a25cfc5b27" alt="Concrete column broken open to show its steel cage" style="position: absolute; left: 37px; top: 8px; width: 86px; height: 314px">
+<sc-if value="{{st.zone}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 126px; top: 117px; width: 6px; height: 44px; box-sizing: border-box; border: 1px solid #ededea; border-left: 0"></div>
+<span style="position: absolute; left: 138px; top: 132px; font: 300 10px 'Archivo', sans-serif; color: #ededea">s</span>
+</sc-if>
+<sc-for list="{{st.marks}}" as="m" hint-placeholder-count="3">
+<div style="position: absolute; left: {{m.x}}px; top: {{m.y}}px; width: 10px; height: 10px; margin: -5px 0 0 -5px; box-sizing: border-box; border: 1px solid #ededea; border-radius: 50%"></div>
+</sc-for>
+</div>
+<span style="font: 400 12px 'Archivo', sans-serif; letter-spacing: 0.08em">{{st.label}}</span>
+<span style="font: 300 11px 'Archivo', sans-serif; color: #9a9a95">{{st.cls}}</span>
+<span style="font-size: 13px; line-height: 1.35; color: #d6d6d2">{{st.line}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const k = 0.2221, P = ([X, Y]) => ({ x: Math.round(37 + (X - 374) * k), y: Math.round(8 + (Y - 33) * k) });
+const MK = { bar: [[474, 660], [654, 660], [540, 800], [704, 660]], tie: [[560, 524], [560, 720], [560, 914]], hook: [[460, 530], [670, 716]] };
+const pick = (...ks) => ks.flatMap((x) => MK[x].map(P));
+const stages = [
+{ n: '01', label: 'INSIDE A COLUMN', cls: '', line: 'What the camera has to find before the pour.', marks: [], zone: false },
+{ n: '02', label: 'CONCRETE', cls: '', line: 'Carries the load. Hides everything else.', marks: [], zone: false },
+{ n: '03', label: 'MAIN BARS', cls: 'bar', line: 'Vertical steel that holds the column together.', marks: pick('bar'), zone: false },
+{ n: '04', label: 'TIES', cls: 'stirrup', line: 'Loops that hold the bars and confine the concrete.', marks: pick('tie'), zone: false },
+{ n: '05', label: 'END ZONES', cls: '', line: 'Closer ties near each floor. Here: 128 mm max.', marks: [], zone: true },
+{ n: '06', label: 'HOOKS', cls: 'hook_135 · hook_90', line: '135° stays closed in an earthquake. 90° opens.', marks: pick('hook'), zone: false },
+{ n: '07', label: 'FOUR THINGS TO FIND', cls: 'bar · stirrup · hook_90 · hook_135', line: 'What the model looks for.', marks: pick('bar', 'tie', 'hook'), zone: false }
+];
+return { stages };
+}
+}
+</script>
+</body>
+</html>
