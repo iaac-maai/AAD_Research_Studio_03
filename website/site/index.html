@@ -52,9 +52,9 @@ html,body{height:100%;overflow:hidden;background:#ffffff;transition:background .
 <span style="font-size: 84px; font-weight: 500; letter-spacing: 0.045em; line-height: 1.05; padding-left: 80px; opacity: {{head.l3}}; transform: translateY({{head.y3}}px)">Steel</span>
 </div>
 
-<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{wipe.sp}}px; height: 800px; background: #0e0e0e"></div>
-<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{wipe.aw}}px; height: {{wipe.ah}}px; background: #0e0e0e"></div>
-<div aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: {{wipe.aw}}px; height: {{wipe.ah}}px; background: #0e0e0e"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{wipe.sp}}%; height: 100%; background: #0e0e0e"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{wipe.aw}}%; height: {{wipe.ah}}%; background: #0e0e0e"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: {{wipe.aw}}%; height: {{wipe.ah}}%; background: #0e0e0e"></div>
 <div style="position: absolute; left: 160px; top: 230px; display: flex; flex-direction: column; color: #ededea; opacity: {{chain.o}}">
 <span style="font-size: 84px; font-weight: 500; letter-spacing: 0.045em; line-height: 1.05; opacity: {{chain.l1}}; transform: translateY({{chain.y1}}px)">{{chain.a}}</span>
 <span style="font-size: 84px; font-weight: 500; letter-spacing: 0.045em; line-height: 1.05; padding-left: 220px; opacity: {{chain.l2}}; transform: translateY({{chain.y2}}px)">{{chain.b}}</span>
@@ -145,6 +145,7 @@ html,body{height:100%;overflow:hidden;background:#ffffff;transition:background .
 <div style="position: absolute; inset: 0; background: #0e0e0e; color: #ededea; opacity: {{mdl.o}}">
 <span style="position: absolute; left: 48px; top: 96px; font-size: 54px; font-weight: 600; letter-spacing: 0.05em; line-height: 1">HOW THE MODEL SEES</span>
 <span style="position: absolute; left: 48px; top: 160px; font: 300 12px 'Archivo', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a85">YOLOv8n-seg · model v4 · one photo in, four kinds of steel out</span>
+<div style="position: absolute; left: 50%; top: 0; width: 1280px; height: 800px; margin-left: -640px">
 <svg aria-hidden="true" width="1280" height="800" style="position: absolute; left: 0; top: 0">
 <path d="{{mdl.l0.d}}" stroke="#ededea" stroke-opacity="{{mdl.l0.so}}" stroke-width="1" fill="none" style="filter: drop-shadow(0 0 {{mdl.l0.gw}}px rgba(237,237,234,0.8))"></path>
 <path d="{{mdl.l1.d}}" stroke="#ededea" stroke-opacity="{{mdl.l1.so}}" stroke-width="1" fill="none" style="filter: drop-shadow(0 0 {{mdl.l1.gw}}px rgba(237,237,234,0.8))"></path>
@@ -218,6 +219,7 @@ html,body{height:100%;overflow:hidden;background:#ffffff;transition:background .
 <span style="font: 300 11px 'Archivo', sans-serif; color: #8a8a85">{{c.d}}</span>
 </div>
 </sc-for>
+</div>
 <span style="position: absolute; left: 48px; bottom: 20px; font: 300 10px 'Archivo', sans-serif; letter-spacing: 0.06em; color: #8a8a85">Scores on 407 real photos the model never saw in training · hooks not scored yet · Diego, model v4, 2 Dec 2026</span>
 <div style="position: absolute; left: 48px; right: 48px; bottom: 52px; display: flex; gap: 32px">
 <sc-for list="{{mdl.stats}}" as="st" hint-placeholder-count="4">
@@ -227,7 +229,7 @@ html,body{height:100%;overflow:hidden;background:#ffffff;transition:background .
 </div>
 
 <div style="position: absolute; inset: 0; background: #0e0e0e; color: #ededea; opacity: {{team.o}}">
-<p style="position: absolute; left: 490px; top: {{team.cy}}px; width: 300px; margin: 0; text-align: center; font: 400 12px 'Archivo', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.6">
+<p style="position: absolute; left: 50%; margin-left: -150px; top: {{team.cy}}px; width: 300px; margin: 0; text-align: center; font: 400 12px 'Archivo', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.6">
 <sc-for list="{{team.words}}" as="w" hint-placeholder-count="10"><span style="opacity: {{w.o}}">{{w.t}} </span></sc-for>
 </p>
 <div style="position: absolute; left: 0; right: 0; top: {{team.ly}}px; display: flex; justify-content: center; gap: 127px">
@@ -258,7 +260,7 @@ html,body{height:100%;overflow:hidden;background:#ffffff;transition:background .
 </header>
 <sc-if value="{{intro.show}}" hint-placeholder-val="{{ true }}">
 <div aria-hidden="true" style="position: absolute; inset: 0; background: #ffffff; opacity: {{intro.bg}}; pointer-events: none"></div>
-<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1280px; height: 800px; display: flex; align-items: center; justify-content: center; pointer-events: none">
+<div aria-hidden="true" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none">
 <svg width="220" height="272" viewBox="0 0 843 1041" style="overflow: visible; opacity: {{intro.lo}}; transform: scale({{intro.ls}}); transform-origin: 53.5px 133px">
 <g fill="#111">
 <polygon points="128,362 283,217 596,217 438,362 283,362 283,656 700,656 542,803 128,803"></polygon>
@@ -309,7 +311,7 @@ const fo = cl((u - 0.7) / 0.5) * (1 - band(2.0, 2.4));
 const film = { o: fo.toFixed(3), s: (0.62 + 0.38 * ease(cl((u - 0.7) / 0.9))).toFixed(3), lo: (1 - band(1.0, 1.3)).toFixed(3) };
 const hg = Math.round(17 + (237 - 17) * fo);
 const head = { c: 'rgb(' + hg + ',' + hg + ',' + (hg - (fo > 0 ? 3 * fo : 0)).toFixed(0) + ')', o: 1 - band(2.8, 3.3), l1: hIn(0), l2: hIn(1), l3: hIn(2), y1: (1 - hIn(0)) * 60, y2: (1 - hIn(1)) * 60, y3: (1 - hIn(2)) * 60 };
-const wipe = { sp: Math.round(ease(wipeP) * 700), aw: Math.round(ease(Math.min(1, wipeP * 1.3)) * 1280), ah: Math.round(ease(wipeP) * 401) };
+const wipe = { sp: (ease(wipeP) * 54.7).toFixed(2), aw: (ease(Math.min(1, wipeP * 1.3)) * 100).toFixed(2), ah: (ease(wipeP) * 50.2).toFixed(2) };
 const uc = u - 1.7;
 const second = uc > 4.75;
 const bu = (a, b) => cl((uc - a) / (b - a));
