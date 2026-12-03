@@ -2,6 +2,28 @@
 
 The scrolling website that presents Concrete Evidence; the live app is the demo.
 
+## site/  (the live website)
+A plain static site: no build step. `index.html` is the whole scrolling page, `dc-lite.js` is a tiny runtime that
+fills in the page as you scroll, `assets/` holds the logo, the lattice grid, the 3D column script, model and textures.
+
+Run it locally: `cd website/site` then `python -m http.server 8000`, open http://localhost:8000.
+
+### Put it on Cloudflare Pages
+1. Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git > `iaac-maai/AAD_Research_Studio_03`.
+2. Project name: `concrete-evidence-site` (the app already uses `concrete-evidence`).
+3. Production branch: `main` (or `akanksha-ui` to try it before the merge).
+4. Framework preset: None. Build command: leave empty. Build output directory: `website/site`.
+5. Save and Deploy. The site is then at `https://concrete-evidence-site.pages.dev`.
+
+Or from a terminal: `npx wrangler pages deploy website/site --project-name concrete-evidence-site`.
+
+The page is designed at 1280 x 800 and scales to fit the screen. The "Go to app" button opens
+https://concrete-evidence.pages.dev.
+
+To change the site: edit it in the Claude storyboard, then copy the new `Scroll.dc.html` into `storyboard/` and
+rebuild `site/index.html` from it (template between `</helmet>` and `</x-dc>`, the component script, and the
+`/_blob/` links swapped for `assets/` files).
+
 ## storyboard/
 The design prototype, built as a Claude design canvas. `Scroll.dc.html` is the full scrolling page
 (logo opening, film slot, philosophy, pillars, vision, the 3D column, impact globe, process, model, team, go to app).
