@@ -2,148 +2,93 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e0e0e">
-  <title>Concrete Evidence</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#efefef">
+  <title>Concrete Evidence · Projects</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="/home.css">
 </head>
 <body>
-  <header class="top">
-    <span class="brand">Concrete Evidence</span>
-    <form method="post" action="/api/logout"><button class="quiet" type="submit">Sign out</button></form>
-  </header>
+  <!-- Screen 0: the C draws itself, fills, the cut opens, then it hands over to the projects -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-mark">
+      <span class="word w1">CONCRETE</span>
+      <svg viewBox="120 210 590 600" class="c-logo">
+        <path class="c-body" d="M128 362 L283 218 L595 218 L438 362 L283 362 L283 655 L700 655 L540 803 L128 803 Z"/>
+        <path class="c-shard" d="M660 218 L697 218 L697 363 L388 460 Z"/>
+      </svg>
+      <span class="word w2">EVIDENCE</span>
+    </div>
+  </div>
 
-  <main class="layout">
-    <section class="panel" id="new-check" aria-labelledby="new-check-title">
-      <div class="eyebrow"><span>00 — Site worker</span><span>Before the pour</span></div>
-      <h1 id="new-check-title">New check</h1>
-      <p class="muted" style="margin-top:.5rem; font-size:14px">Photograph one column face with the 4 markers in view.
-        The app checks bars, ties and hooks against the bar bending schedule and Eurocode 8.
-        A person confirms every fault before the pour.</p>
-      <form id="check-form">
-        <label for="photo">Photo of one column face</label>
-        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" capture="environment" required>
-        <img id="preview" class="preview" alt="The photo you chose" hidden>
+  <!-- Screen 1: projects -->
+  <div class="phone" id="home">
+    <header class="bar">
+      <a class="mark" href="/" aria-label="Concrete Evidence">
+        <svg viewBox="120 210 590 600" aria-hidden="true">
+          <path d="M128 362 L283 218 L595 218 L438 362 L283 362 L283 655 L700 655 L540 803 L128 803 Z"/>
+          <path d="M660 218 L697 218 L697 363 L388 460 Z"/>
+        </svg>
+      </a>
+      <div class="bar-right">
+        <button class="round" type="button" aria-label="Notifications" id="bell">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z M10 20a2 2 0 0 0 4 0"/></svg>
+          <span class="dot" id="bell-dot" hidden></span>
+        </button>
+        <form method="post" action="/api/logout">
+          <button class="round filled" type="submit" aria-label="Sign out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h4v14h-4 M10 8l-4 4 4 4 M6 12h9"/></svg>
+          </button>
+        </form>
+      </div>
+    </header>
 
-        <div class="row">
-          <div>
-            <label for="zone">Column zone</label>
-            <select id="zone" name="zone">
-              <option value="end">End zone (near a floor or beam)</option>
-              <option value="middle">Middle zone</option>
-            </select>
-          </div>
-          <div>
-            <label for="face">Face</label>
-            <input id="face" name="face" type="text" value="A" maxlength="20">
-          </div>
-        </div>
-
-        <div class="row even">
-          <div>
-            <label for="bar-size">Main bar size</label>
-            <select id="bar-size" name="bar_size">
-              <option value="6">Ø6 mm</option>
-              <option value="8">Ø8 mm</option>
-              <option value="10">Ø10 mm</option>
-              <option value="12" selected>Ø12 mm</option>
-              <option value="14">Ø14 mm</option>
-              <option value="16">Ø16 mm</option>
-              <option value="20">Ø20 mm</option>
-              <option value="25">Ø25 mm</option>
-              <option value="28">Ø28 mm</option>
-              <option value="32">Ø32 mm</option>
-              <option value="40">Ø40 mm</option>
-            </select>
-          </div>
-          <div>
-            <label for="tie-size">Tie size</label>
-            <select id="tie-size" name="tie_size">
-              <option value="6">Ø6 mm</option>
-              <option value="8" selected>Ø8 mm</option>
-              <option value="10">Ø10 mm</option>
-              <option value="12">Ø12 mm</option>
-              <option value="14">Ø14 mm</option>
-              <option value="16">Ø16 mm</option>
-            </select>
-          </div>
-        </div>
-        <p class="muted hint">Ø12 unless you change it. The bar size sets the scale when the markers aren't in view, and the size every bar is checked against.</p>
-
-        <details>
-          <summary id="schedule-summary">Bar bending schedule · Column C1 · 400 × 400 · Ø12 bars · Ø8 ties</summary>
-          <label for="schedule">Schedule as JSON</label>
-          <textarea id="schedule" name="schedule" rows="14" spellcheck="false"></textarea>
-        </details>
-
-        <button id="submit" class="primary" type="submit">Check this photo</button>
-        <p id="status" class="status" role="status" hidden></p>
-      </form>
+    <section class="hello">
+      <h1>Hello, <b id="who">there</b>.</h1>
+      <p>Your projects.</p>
     </section>
 
-    <section class="panel" id="result" hidden aria-labelledby="result-title">
-      <div class="eyebrow"><span>01 — Result and review</span><span id="verdict" class="verdict"></span></div>
-      <div class="result-head">
-        <h2 id="result-title">Result</h2>
-        <span id="result-badge" class="badge"></span>
-      </div>
-      <div class="viewer">
-        <img id="result-photo" class="photo" alt="The checked photo: outlines named in a fault are marked, the rest are fine">
-        <svg id="angle-layer" class="angle-layer" aria-hidden="true" hidden></svg>
-        <span class="tag">● Checked photo</span>
-      </div>
-      <div class="view-switch" role="group" aria-label="How to colour the pieces">
-        <button type="button" class="quiet" id="view-faults" aria-pressed="true">Faults</button>
-        <button type="button" class="quiet" id="view-angles" aria-pressed="false">Colour by angle</button>
-      </div>
-      <ul id="angle-legend" class="legend" hidden></ul>
-      <p id="result-meta" class="muted"></p>
-      <p id="headline" class="headline"></p>
-      <p class="accuracy" id="accuracy"><strong>How sure is this?</strong> On 63 real site photos it never saw in training,
-        the model found about 7 in 10 bars, and about 8 in 10 of the outlines it drew were real bars.
-        It is not yet reliable on ties, stirrups and hooks: it can call a tie a bar, or miss a hook. Lengths and sizes
-        are measured from the outlines, so they are approximate. Confirm every fault on site before the pour.</p>
-      <h3>To fix</h3>
-      <ol id="fixes" class="fixes"></ol>
+    <div class="stats">
+      <button type="button" class="stat" data-filter="signed" aria-pressed="false">
+        <span class="stat-text"><b>Signed off</b><small id="stat-signed-sub">No faces checked yet</small></span>
+        <span class="stat-num"><span id="stat-signed">0</span><i>%</i></span>
+        <svg class="tune" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9 M17 8h3 M15 6v4 M4 16h3 M11 16h9 M9 14v4"/></svg>
+      </button>
+      <button type="button" class="stat" data-filter="open" aria-pressed="false">
+        <span class="stat-text"><b>Faults open</b><small id="stat-open-sub">Nothing to review</small></span>
+        <span class="ring" id="stat-open">0</span>
+        <svg class="tune" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9 M17 8h3 M15 6v4 M4 16h3 M11 16h9 M9 14v4"/></svg>
+      </button>
+    </div>
 
-      <h3>Measurements</h3>
-      <p id="measure-note" class="muted hint"></p>
-      <div class="table-wrap">
-        <table class="measure">
-          <thead><tr>
-            <th scope="col">#</th><th scope="col">Piece</th><th scope="col">Direction</th>
-            <th scope="col" class="num">Angle</th><th scope="col" class="num">Length</th>
-            <th scope="col" class="num">Width (≈ Ø)</th><th scope="col">Segments</th><th scope="col" class="num">Bends</th>
-            <th scope="col">Against the size chosen</th>
-          </tr></thead>
-          <tbody id="measure-rows"></tbody>
-        </table>
-      </div>
+    <div class="grid-head">
+      <span id="grid-title">All projects</span>
+      <button type="button" class="link" id="show-all" hidden>Show all</button>
+    </div>
+    <ul class="tiles" id="projects" aria-live="polite"></ul>
 
-      <h3>Review each fault</h3>
-      <p class="muted" style="font-size:13px; padding-top:.5rem">The model only suggests. Confirm what you see on site,
-        reject what the app got wrong.</p>
-      <label for="reviewer">Your name</label>
-      <input id="reviewer" type="text" maxlength="80" autocomplete="name">
-      <ol id="faults" class="faults"></ol>
-      <div class="actions">
-        <button id="save-review" type="button" class="quiet">Save decisions</button>
-        <button id="sign-off" type="button">Sign off this face</button>
-      </div>
-      <p id="review-status" class="status" role="status" hidden></p>
-      <details>
-        <summary>All checks</summary>
-        <ul id="all-checks" class="all-checks"></ul>
-      </details>
-    </section>
+    <p class="next" id="next"></p>
 
-    <section class="panel" id="history" aria-labelledby="history-title">
-      <div class="eyebrow"><span>02 — Record</span></div>
-      <h2 id="history-title">Recent checks</h2>
-      <ul id="history-list" class="history"></ul>
-    </section>
-  </main>
+    <nav class="tabbar" aria-label="App">
+      <a href="/" class="on" aria-current="page" aria-label="Projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+      </a>
+      <a href="/check.html" aria-label="New check">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2h6l2 2h3v11H4z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7"/></svg>
+      </a>
+      <a href="/check.html#history" aria-label="Record">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-4 M12 19V9 M18 19V5"/></svg>
+        <span class="badge-dot" id="dot-record" hidden></span>
+      </a>
+      <a href="/check.html#sign-step" aria-label="To review">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H10l-5 4z"/></svg>
+        <span class="badge-dot" id="dot-review" hidden></span>
+      </a>
+    </nav>
+  </div>
 
-  <script src="/app.js"></script>
+  <script src="/home.js"></script>
 </body>
 </html>
