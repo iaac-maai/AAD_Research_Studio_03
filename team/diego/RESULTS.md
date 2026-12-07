@@ -5,6 +5,8 @@ comparison.
 Model numbers (v1-v4) count training runs; Roboflow dataset versions are numbered separately (model v4 was trained
 on dataset version 3).
 
+**Hook check (90° vs 135°, 6 Dec):** see `HOOKS.md`.
+
 ## 2 Dec: label fix, corrected test, v3 and v4
 
 **Problem found:** rebar-seg and SiteVision have a single class, so their authors outlined stirrups and ties as

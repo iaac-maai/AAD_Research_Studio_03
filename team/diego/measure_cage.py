@@ -16,7 +16,10 @@ Steps
      Tolerance is against --spacing (mm, from the plans) if given, else against the median spacing.
   5. Stirrups: corner polygon of the centre line -> side lengths (mm) and corner angles; spacing between
      stirrups along the main bar direction.
-  6. Optional --depth: Depth Anything V2 Small gives a depth map; each bar gets the median depth of its
+  6. Optional --hooks hook_cls.pt: hook check on every stirrup (hook_check.py): 135 deg = OK, 90 deg = fix
+     (EC8 asks for 135). --views adds extra photos (e.g. left/right at 30-45 deg) used only for the hook
+     check; measuring stays on the front photo, since slanted views distort the scale.
+  7. Optional --depth: Depth Anything V2 Small gives a depth map; each bar gets the median depth of its
      own pixels and bars are split into 2 layers (top/bottom) when the two depth groups are far enough
      apart. Counts and spacing are then reported per layer.
 
@@ -29,9 +32,12 @@ ArUco markers (fab-lab photos) are the planned cross-check of the diameter scale
 Usage
   python measure_cage.py photo.jpg --weights best.pt --diameter 12 --spacing 150 --depth --out result
   python measure_cage.py photo.jpg --labels photo.txt --diameter 12 --out result
+  python measure_cage.py front.jpg --weights best.pt --hooks hook_cls.pt --views left.jpg right.jpg --out result
 """
 import argparse
 import json
+import os
+import sys
 
 import cv2
 import numpy as np
@@ -344,8 +350,13 @@ def main():
     ap.add_argument("--tol", type=float, default=0.15, help="allowed spacing deviation (0.15 = 15 %%)")
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--depth", action="store_true", help="split bars into 2 layers with Depth Anything V2")
+    ap.add_argument("--hooks", help="hook classifier (YOLOv8-cls best.pt): checks 90/135 deg hooks on each stirrup")
+    ap.add_argument("--hook-thr", type=float, default=0.8, help="min classifier confidence to call a hook")
+    ap.add_argument("--views", nargs="*", default=[], help="extra photos (other angles), used only for hooks")
     ap.add_argument("--out", default="measure_result")
     a = ap.parse_args()
+    if a.views and not (a.hooks and a.weights):
+        ap.error("--views needs --hooks and --weights")
 
     img = cv2.imread(a.image)
     h, w = img.shape[:2]
@@ -356,14 +367,49 @@ def main():
     bars = merge_into_bars(pieces, group_directions(pieces), h, w) if pieces else []
     layered = split_layers(bars) if a.depth else False
     sp = spacings(bars, a.diameter, a.spacing, a.tol)
-    stirrups = [s for s in (stirrup_shape(p, h, w, a.diameter) for n, p in objs if n == "stirrup") if s]
+    stirrups = []
+    for n, p in objs:
+        if n == "stirrup" and (s := stirrup_shape(p, h, w, a.diameter)):
+            s["pts"] = p
+            stirrups.append(s)
     ssp = stirrup_spacing(stirrups, bars, a.diameter)
 
-    cv2.imwrite(a.out + ".jpg", draw(img, bars, sp, stirrups, ssp, layered, a.diameter), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    out_img = draw(img, bars, sp, stirrups, ssp, layered, a.diameter)
+    hook_res = None
+    if a.hooks:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from hook_check import HookChecker, draw_hooks, verdict
+        hc = HookChecker(a.hooks, a.hook_thr)
+        for s in stirrups:
+            s["hooks"] = hc.check_stirrup(img, s["pts"])
+            draw_hooks(out_img, s["hooks"], label)
+        per_view, views = [[hk for s in stirrups for hk in s["hooks"]]], []
+        for i, vp in enumerate(a.views, 1):
+            vimg = cv2.imread(vp)
+            vst = [p for n, p in from_model(a.weights, vimg, a.conf) if n == "stirrup"]
+            vh = [hk for p in vst for hk in hc.check_stirrup(vimg, p)]
+            per_view.append(vh)
+            va = vimg.copy()
+            for p in vst:
+                cv2.polylines(va, [p], True, (0, 255, 255), 2)
+            draw_hooks(va, vh, label)
+            cv2.imwrite(f"{a.out}_view{i}.jpg", va, [cv2.IMWRITE_JPEG_QUALITY, 88])
+            views.append(dict(image=vp, stirrups=len(vst), hooks=vh))
+        hook_res = dict(verdict(per_view), threshold=a.hook_thr, front_hooks=per_view[0], other_views=views)
+        v = hook_res
+        col = {"ok": OK, "fix": BAD, "check": (0, 140, 255)}[v["status"]]
+        label(out_img, f"hooks: {v['text']}", (12, out_img.shape[0] - 20), bg=col, s=.6)
+
+    cv2.imwrite(a.out + ".jpg", out_img, [cv2.IMWRITE_JPEG_QUALITY, 88])
     res = report(a.image, img, a.diameter, a.spacing, a.tol, bars, sp, stirrups, ssp, layered,
                  "labels" if a.labels else "model")
+    if hook_res:
+        res["hook_check"] = hook_res
+        for r, s in zip(res["stirrups"], stirrups, strict=True):
+            r["hooks"] = [dict(cls=hk["cls"], conf=hk["conf"], xy=hk["xy"]) for hk in s["hooks"]]
     json.dump(res, open(a.out + ".json", "w"), indent=2)
-    print(json.dumps({k: res[k] for k in ("bars", "checks_to_review", "stirrup_spacing_mm", "scale_mm_per_px")}))
+    print(json.dumps({k: res[k] for k in ("bars", "checks_to_review", "stirrup_spacing_mm", "scale_mm_per_px", "hook_check")
+                      if k in res}))
 
 
 if __name__ == "__main__":
