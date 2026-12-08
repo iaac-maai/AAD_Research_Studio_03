@@ -16,6 +16,7 @@ import numpy as np
 from .capture import counts, records_from_result
 from .check import run as run_checks
 from .markers import DEFAULT_MARKER_MM, MarkerDetector
+from .steel_width import add_steel_widths
 
 GREEN, RED = (60, 170, 60), (40, 40, 220)
 
@@ -33,6 +34,8 @@ def analyse(image: np.ndarray, schedule: dict, model, zone: str | None = None,
 
     result = model.predict(image, imgsz=imgsz, conf=conf, max_det=500, retina_masks=True, verbose=False)[0]
     dets = records_from_result(result, mm)
+    if not mm:  # no markers: the scale will come from the bars' width, so read it from the photo's edges
+        add_steel_widths(image, dets)
     for i, d in enumerate(dets, 1):  # one photo, no tracking: number the pieces
         d["class"] = (rename or {}).get(d["class"], d["class"])
         if d["track_id"] is None:
