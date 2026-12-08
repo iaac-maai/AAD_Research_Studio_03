@@ -14,6 +14,11 @@ Settings, from the environment (Render: Environment tab):
   MODEL_REPO    a Hugging Face repo to download the weights from, e.g. iaac-maai/concrete-evidence-rebar
   MODEL_FILE    the file in that repo (default best.onnx)
   CLASS_RENAME  model class=our class, comma separated, e.g. stirrup=tie for Diego's model
+  STIRRUP_FILE  optional: a second segmentation model for the stirrups in MODEL_REPO (Diego's best_s1024.onnx);
+                bars then come from the main model only, stirrups from this one only
+  HOOK_FILE     optional: the hook classifier in MODEL_REPO (hook_cls_m.onnx), run on every stirrup (hooks.py)
+  MODEL_REVISION  optional: the Hugging Face branch or commit to download from (default main)
+Without STIRRUP_FILE and HOOK_FILE the server runs one model, as before.
 """
 
 import base64
@@ -31,21 +36,48 @@ sys.path.insert(0, str(ROOT))
 
 from concrete_evidence.check import summary  # noqa: E402
 from concrete_evidence.infer import analyse  # noqa: E402
+from concrete_evidence.views import mark_actions  # noqa: E402
 
 EXAMPLE_SCHEDULE = (ROOT / "live" / "schedule_example.json").read_text()
+
+
+def download(file: str) -> str:
+    from huggingface_hub import hf_hub_download
+    repo = os.environ["MODEL_REPO"]
+    try:
+        return hf_hub_download(repo, file, revision=os.environ.get("MODEL_REVISION") or None)
+    except Exception as e:  # a wrong name and a private repo both end here
+        raise SystemExit(f"could not download {file} from Hugging Face repo {repo}: check the name, "
+                         f"and for a private repo set HF_TOKEN ({type(e).__name__})") from None
+
+
+def load_extra():
+    """The optional stirrup model and hook classifier (both ONNX, from MODEL_REPO)."""
+    from concrete_evidence.lazy import Lazy  # loaded per photo, freed after: all three fit in 512 MB
+    stirrup = hooks = None
+    if os.environ.get("STIRRUP_FILE") and os.environ.get("MODEL_REPO"):
+        from concrete_evidence.onnx_seg import OnnxSeg
+        path = download(os.environ["STIRRUP_FILE"])
+        stirrup = Lazy(lambda: OnnxSeg(path), release_after=("predict",))
+    if os.environ.get("HOOK_FILE") and os.environ.get("MODEL_REPO"):
+        from concrete_evidence.hooks import HookClassifier
+        hpath = download(os.environ["HOOK_FILE"])
+        hooks = Lazy(lambda: HookClassifier(hpath))
+    return stirrup, hooks
+
+
+def release_extra():
+    """Free the hook classifier after each photo (the stirrup model frees itself after predict)."""
+    for m in (STIRRUP_MODEL, HOOKS):
+        if m is not None:
+            m.release()
 
 
 def load_model():
     path = os.environ.get("MODEL_PATH")
     repo = os.environ.get("MODEL_REPO")
     if not path and repo:
-        from huggingface_hub import hf_hub_download
-        file = os.environ.get("MODEL_FILE", "best.onnx")
-        try:
-            path = hf_hub_download(repo, file)
-        except Exception as e:  # a wrong name and a private repo both end here
-            raise SystemExit(f"could not download {file} from Hugging Face repo {repo}: check the name, "
-                             f"and for a private repo set HF_TOKEN ({type(e).__name__})") from None
+        path = download(os.environ.get("MODEL_FILE", "best.onnx"))
     if not path:
         path = str(ROOT / "models" / "best.onnx")
     if not Path(path).exists():
@@ -63,6 +95,10 @@ def parse_rename(text: str) -> dict:
 
 MODEL, MODEL_NAME = load_model()
 RENAME = parse_rename(os.environ.get("CLASS_RENAME", ""))
+STIRRUP_MODEL, HOOKS = load_extra()
+MODELS = {"weights": MODEL_NAME, "rename": RENAME,
+          "stirrups": os.environ.get("STIRRUP_FILE") if STIRRUP_MODEL else None,
+          "hooks": os.environ.get("HOOK_FILE") if HOOKS else None}
 
 
 def decode_image(image_b64: str) -> np.ndarray:
@@ -78,10 +114,20 @@ def run(img: np.ndarray, schedule_json: str, zone: str, face: str) -> dict:
     schedule = json.loads(schedule_json or "{}")  # check.run fills in the defaults itself
     if not schedule.get("bar_diameter_mm"):
         raise ValueError("the schedule needs bar_diameter_mm")
-    out = analyse(img, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME)
+    light = None
+    if os.environ.get("LIGHT_FIX") == "1":  # off by default: see concrete_evidence/light.py
+        from concrete_evidence.light import fix_light
+        img, light = fix_light(img)
+    out = analyse(img, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME,
+                  stirrup_model=STIRRUP_MODEL, hooks=HOOKS)
+    if light:
+        out["light"] = light
+    # numbered markers on the photo, one per fix line (the first 3): the fix is shown where it is, not only listed
+    out["annotated"] = mark_actions(out["annotated"], out["detections"], out["check"]["fixes"][:3])
+    release_extra()
     ok, jpg = cv2.imencode(".jpg", out.pop("annotated"), [cv2.IMWRITE_JPEG_QUALITY, 85])
     out["annotated_jpg_base64"] = base64.b64encode(jpg.tobytes()).decode()
-    out["model"] = {"weights": MODEL_NAME, "rename": RENAME}
+    out["model"] = MODELS
     return out
 
 
@@ -94,6 +140,45 @@ def predict(image_b64: str, schedule_json: str = "", zone: str = "end", face: st
         return run(decode_image(image_b64), schedule_json or EXAMPLE_SCHEDULE, zone, face)
     except (ValueError, json.JSONDecodeError) as e:
         return {"error": str(e)}
+
+
+MAX_VIEWS, MAX_SIDE = 5, 1600  # a guided walk-around: front, left, right, a corner (and one spare)
+
+
+def predict_views(frames_json: str, schedule_json: str = "", zone: str = "end", face: str = "",
+                  earlier_json: str = "[]") -> dict:
+    """Check one cage from a guided walk-around (several frames). frames_json: a JSON list of
+    {"image_b64", "view": "front"|"left"|"right"|"corner", "heading": compass degrees or null}.
+    earlier_json: fingerprints of earlier checks' photos [{"dhash", "check_id", "element", "created_at"}].
+    The front frame gets the full check; every frame a quality gate, a fingerprint and (with the hook classifier)
+    a hook reading. Returns light (red/amber/green), up to 3 actions, the check, views, integrity flags and the
+    annotated front photo."""
+    from concrete_evidence.views import analyse_views
+    try:
+        frames = json.loads(frames_json or "[]")
+        if not isinstance(frames, list) or not frames:
+            raise ValueError("send at least one frame")
+        if len(frames) > MAX_VIEWS:
+            raise ValueError(f"at most {MAX_VIEWS} frames per check")
+        decoded = []
+        for f in frames:
+            img = decode_image(f["image_b64"])
+            k = MAX_SIDE / max(img.shape[:2])
+            if k < 1:  # the server's memory: frames come in at phone size, the model needs far less
+                img = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+            decoded.append({"image": img, "view": f.get("view"), "heading": f.get("heading")})
+        schedule = json.loads(schedule_json or EXAMPLE_SCHEDULE)
+        if not schedule.get("bar_diameter_mm"):
+            raise ValueError("the schedule needs bar_diameter_mm")
+        out = analyse_views(decoded, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME,
+                            earlier=json.loads(earlier_json or "[]"), stirrup_model=STIRRUP_MODEL, hooks=HOOKS)
+        release_extra()
+    except (ValueError, KeyError, json.JSONDecodeError) as e:
+        return {"error": str(e)}
+    ok, jpg = cv2.imencode(".jpg", out.pop("annotated"), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    out["annotated_jpg_base64"] = base64.b64encode(jpg.tobytes()).decode()
+    out["model"] = {"weights": MODEL_NAME, "rename": RENAME}
+    return out
 
 
 # ---- For people: the web page --------------------------------------------------
@@ -129,6 +214,7 @@ with gr.Blocks(title="Concrete Evidence: rebar check") as demo:
     button.click(check_for_page, inputs=[image_in, schedule_in, zone_in, face_in],
                  outputs=[image_out, fixes_out, summary_out, json_out], api_visibility="private")
     gr.api(predict, api_name="predict")
+    gr.api(predict_views, api_name="predict_views")
 
 if __name__ == "__main__":
     # Render sets PORT; locally it is 7860

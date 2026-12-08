@@ -1,11 +1,12 @@
 // POST /api/check: one photo of one column face is checked.
 // Form fields: photo (a JPEG or PNG file), schedule (the bar bending schedule as JSON text), zone ("end" or
-// "middle"), face (e.g. "A"). The schedule is checked against live/schedule.schema.json first (400 if it doesn't fit).
+// "middle"), face (e.g. "A"), and optionally project (a project id) and column (its mark, e.g. "C1"). The schedule is checked against live/schedule.schema.json first (400 if it doesn't fit).
 // 1. send it to the model server, 2. store the checked photo and the full result (R2, or D1 without R2),
 // 3. store one row in D1, 4. answer the page. The original upload is never stored.
 
 import { validateSchedule } from "../../lib/schedule.js";
 import { putFile } from "../../lib/storage.js";
+import { columnMark, projectExists, saveColumn } from "../../lib/projects.js";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const ZONES = ["end", "middle"];
@@ -35,6 +36,10 @@ export async function onRequestPost({ request, env }) {
   const { lat: _lat, lon: _lon, ...storedSchedule } = schedule;
   const zone = ZONES.includes(form.get("zone")) ? form.get("zone") : "end";
   const face = String(form.get("face") || "").slice(0, 20);
+  const projectId = String(form.get("project") || "") || null;
+  if (projectId && !(await projectExists(env, projectId))) {
+    return Response.json({ error: "That project no longer exists. Go back to the projects and pick it again." }, { status: 404 });
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   // 1. Ask the model server
@@ -71,6 +76,14 @@ export async function onRequestPost({ request, env }) {
     result.model?.weights || null, (result.detections || []).length, Number(check.faults || 0),
     check.scale?.source || null, JSON.stringify(storedSchedule), JSON.stringify(check),
   ).run();
+
+  // In a project: keep this schedule on its column, and tie the check to the project and column
+  if (projectId) {
+    const mark = columnMark(form.get("column"), schedule);
+    const columnId = mark ? await saveColumn(env, projectId, mark, storedSchedule) : null;
+    await env.DB.prepare("INSERT INTO project_checks (check_id, project_id, column_id) VALUES (?, ?, ?)")
+      .bind(id, projectId, columnId).run();
+  }
 
   // 4. Answer the page
   return Response.json({
