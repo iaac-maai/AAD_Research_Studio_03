@@ -1,7 +1,9 @@
 // Runs before EVERY request: the password gate, checked on the server.
 // Without the right cookie a visitor only gets the login page and the login API.
 
-const PUBLIC_PATHS = ["/login", "/login.html", "/api/login", "/style.css"];
+// The icons are public too, so the sign-in page and a phone's home screen can show them
+const PUBLIC_PATHS = ["/login", "/login.html", "/api/login", "/style.css", "/favicon.ico", "/icon.svg",
+  "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"];
 
 export async function onRequest(context) {
   const { request, env, next } = context;
