@@ -96,6 +96,44 @@ def predict(image_b64: str, schedule_json: str = "", zone: str = "end", face: st
         return {"error": str(e)}
 
 
+MAX_VIEWS, MAX_SIDE = 5, 1600  # a guided walk-around: front, left, right, a corner (and one spare)
+
+
+def predict_views(frames_json: str, schedule_json: str = "", zone: str = "end", face: str = "",
+                  earlier_json: str = "[]") -> dict:
+    """Check one cage from a guided walk-around (several frames). frames_json: a JSON list of
+    {"image_b64", "view": "front"|"left"|"right"|"corner", "heading": compass degrees or null}.
+    earlier_json: fingerprints of earlier checks' photos [{"dhash", "check_id", "element", "created_at"}].
+    The front frame gets the full check; every frame a quality gate, a fingerprint and (with the hook classifier)
+    a hook reading. Returns light (red/amber/green), up to 3 actions, the check, views, integrity flags and the
+    annotated front photo."""
+    from concrete_evidence.views import analyse_views
+    try:
+        frames = json.loads(frames_json or "[]")
+        if not isinstance(frames, list) or not frames:
+            raise ValueError("send at least one frame")
+        if len(frames) > MAX_VIEWS:
+            raise ValueError(f"at most {MAX_VIEWS} frames per check")
+        decoded = []
+        for f in frames:
+            img = decode_image(f["image_b64"])
+            k = MAX_SIDE / max(img.shape[:2])
+            if k < 1:  # the server's memory: frames come in at phone size, the model needs far less
+                img = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+            decoded.append({"image": img, "view": f.get("view"), "heading": f.get("heading")})
+        schedule = json.loads(schedule_json or EXAMPLE_SCHEDULE)
+        if not schedule.get("bar_diameter_mm"):
+            raise ValueError("the schedule needs bar_diameter_mm")
+        out = analyse_views(decoded, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME,
+                            earlier=json.loads(earlier_json or "[]"))
+    except (ValueError, KeyError, json.JSONDecodeError) as e:
+        return {"error": str(e)}
+    ok, jpg = cv2.imencode(".jpg", out.pop("annotated"), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    out["annotated_jpg_base64"] = base64.b64encode(jpg.tobytes()).decode()
+    out["model"] = {"weights": MODEL_NAME, "rename": RENAME}
+    return out
+
+
 # ---- For people: the web page --------------------------------------------------
 def check_for_page(image, schedule_json, zone, face):
     if image is None:
@@ -129,6 +167,7 @@ with gr.Blocks(title="Concrete Evidence: rebar check") as demo:
     button.click(check_for_page, inputs=[image_in, schedule_in, zone_in, face_in],
                  outputs=[image_out, fixes_out, summary_out, json_out], api_visibility="private")
     gr.api(predict, api_name="predict")
+    gr.api(predict_views, api_name="predict_views")
 
 if __name__ == "__main__":
     # Render sets PORT; locally it is 7860
