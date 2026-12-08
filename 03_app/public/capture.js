@@ -1,0 +1,348 @@
+// Walk-around check: the phone guides the worker round the cage like a fingerprint set-up (front, one side, the
+// other side, a corner), takes each picture itself when it is sharp and still, then shows one colour, three actions
+// and the photo with numbered markers. Hands busy: every step is read out loud, every target is thumb-sized.
+import { actionIds } from "./views-shared.js";
+
+const $ = (id) => document.getElementById(id);
+const MAX_SIDE = 1600; // what the model needs; keeps uploads and the free server's memory small
+const STEADY_SAMPLES = 4; // ~1.2 s still before the picture is taken
+const MIN_SHARP = 18; // Laplacian variance on a 192 px sample: below this the frame is blurred
+const SIDE_MIN = 25, SIDE_MAX = 75; // degrees of turn for a side view
+
+// The drawings to choose from. MC1 is the team's mock-up (cage_mockup.py): a 300 x 300 column, all Ø6.
+const PRESETS = {
+  "Mock-up MC1": {
+    element: "MC1 (mock-up)", column_mm: [300, 300], cover_mm: 30, clear_height_mm: 3000, ductility: "DCM",
+    bar_diameter_mm: 6, bar_count: 3, tie_diameter_mm: 6, tie_spacing_mm: { end: 45, middle: 90 },
+    spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
+  },
+  "Column 400": {
+    element: "Column C1", column_mm: [400, 400], cover_mm: 30, clear_height_mm: 3000, ductility: "DCM",
+    bar_diameter_mm: 12, bar_count: 3, tie_diameter_mm: 8, tie_spacing_mm: { end: 90, middle: 180 },
+    spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
+  },
+};
+const SIZES = [6, 8, 10, 12, 16, 20, 25];
+const STEPS = [
+  { view: "front", say: "Stand in front of the face. Fit the whole cage in the picture, then hold still." },
+  { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
+  { view: "side2", say: "Now walk round to the other side of the front. Hold still." },
+  { view: "corner", say: "Go close to one corner, where the tie hooks are. Hold still." },
+];
+
+const state = { preset: "Mock-up MC1", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
+
+// ---------- 1. Setup: taps only ----------
+function chips(el, values, get, set, label = (v) => v, extra) {
+  el.innerHTML = "";
+  for (const v of values) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(get() === v));
+    b.innerHTML = label(v);
+    if (extra) extra(b, v);
+    b.onclick = () => { set(v); render(); };
+    el.append(b);
+  }
+}
+
+function schedule() {
+  const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar, bar_count: state.count };
+  // centre-to-centre of the outer bars of one face, then equal gaps
+  const span = p.column_mm[0] - 2 * p.cover_mm - 2 * p.tie_diameter_mm - p.bar_diameter_mm;
+  p.bar_spacing_mm = Math.round(span / Math.max(1, p.bar_count - 1));
+  return p;
+}
+
+function render() {
+  chips($("preset"), Object.keys(PRESETS), () => state.preset, (v) => {
+    state.preset = v; state.bar = PRESETS[v].bar_diameter_mm; state.count = PRESETS[v].bar_count;
+  });
+  chips($("face"), ["A", "B", "C", "D"], () => state.face, (v) => { state.face = v; });
+  chips($("zone"), ["end", "middle"], () => state.zone, (v) => { state.zone = v; },
+    (v) => (v === "end" ? "End zone" : "Middle"));
+  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
+    (v) => `<i style="height:${Math.max(3, v / 2)}px"></i>Ø${v}`); // drawn to scale: thicker bar, thicker line
+  chips($("count"), [2, 3, 4, 5, 6], () => state.count, (v) => { state.count = v; });
+  const s = schedule();
+  $("sum").textContent = `${s.element} · face ${state.face} · ${s.bar_count} × Ø${s.bar_diameter_mm} at ` +
+    `${s.bar_spacing_mm} mm · ties Ø${s.tie_diameter_mm} every ${s.tie_spacing_mm[state.zone]} mm`;
+}
+
+async function progress() {
+  try {
+    const rows = await (await fetch("/api/checks")).json();
+    const today = new Date().toISOString().slice(0, 10);
+    const t = rows.filter((r) => String(r.created_at).startsWith(today));
+    const faults = t.reduce((n, r) => n + (r.faults || 0), 0);
+    $("progress").textContent = `Today: ${t.length} checked · ${faults} fault${faults === 1 ? "" : "s"} open`;
+  } catch { /* offline: no strip */ }
+}
+
+// ---------- voice ----------
+function say(text) {
+  if (!$("speak").checked || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { rate: 1.0 }));
+}
+function buzz(ms = 80) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+// ---------- compass: proves the phone walked around, and tells the worker how far to go ----------
+function onOrientation(e) {
+  const h = typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading
+    : e.absolute && typeof e.alpha === "number" ? (360 - e.alpha) % 360 : null;
+  if (h !== null) state.heading = Math.round(h);
+}
+async function startCompass() {
+  try {
+    if (typeof DeviceOrientationEvent?.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
+  } catch { /* refused: the guide works without it */ }
+  window.addEventListener("deviceorientationabsolute", onOrientation);
+  window.addEventListener("deviceorientation", onOrientation);
+}
+function turn() { // signed degrees from the front view, -180..180
+  if (state.heading === null || state.h0 === null) return null;
+  return ((state.heading - state.h0 + 540) % 360) - 180;
+}
+
+// ---------- 2. The guide ----------
+let stream = null, timer = null, prev = null, steady = 0;
+const sample = Object.assign(document.createElement("canvas"), { width: 192, height: 256 });
+
+async function startGuide() {
+  await startCompass();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
+    });
+  } catch {
+    alert("The camera is needed for the walk-around. Allow it in the browser, or use the single photo page.");
+    return;
+  }
+  $("video").srcObject = stream;
+  state.frames = []; state.step = 0; state.h0 = null;
+  show("guide");
+  nextStep();
+  timer = setInterval(tick, 300);
+}
+
+function nextStep() {
+  if (state.step >= STEPS.length) return finish();
+  const s = STEPS[state.step];
+  $("step").textContent = s.say;
+  say(s.say);
+  steady = 0;
+  drawRing();
+}
+
+function stats() { // sharpness (Laplacian variance) and movement since the last sample, on a small grey copy
+  const v = $("video");
+  if (!v.videoWidth) return null;
+  const g = sample.getContext("2d", { willReadFrequently: true });
+  g.drawImage(v, 0, 0, sample.width, sample.height);
+  const { data } = g.getImageData(0, 0, sample.width, sample.height);
+  const w = sample.width, h = sample.height, grey = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) grey[i] = 0.299 * data[4 * i] + 0.587 * data[4 * i + 1] + 0.114 * data[4 * i + 2];
+  let sum = 0, sum2 = 0, n = 0, move = 0, light = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const lap = grey[i - 1] + grey[i + 1] + grey[i - w] + grey[i + w] - 4 * grey[i];
+      sum += lap; sum2 += lap * lap; n++;
+    }
+  }
+  for (let i = 0; i < w * h; i++) { light += grey[i]; if (prev) move += Math.abs(grey[i] - prev[i]); }
+  const out = { sharp: sum2 / n - (sum / n) ** 2, move: prev ? move / (w * h) : 99, light: light / (w * h) };
+  prev = grey;
+  return out;
+}
+
+function angleOk() {
+  const s = STEPS[state.step].view, t = turn();
+  if (s === "front" || s === "corner" || t === null) return { ok: true, hint: "" };
+  const a = Math.abs(t);
+  const other = state.frames.find((f) => f.view === "left" || f.view === "right");
+  const wrongSide = other && Math.sign(t) === (other.view === "left" ? 1 : -1);
+  if (wrongSide) return { ok: false, hint: "Other side of the front, please" };
+  if (a < SIDE_MIN) return { ok: false, hint: `Keep walking round · ${Math.round(a)}° of about 45°` };
+  if (a > SIDE_MAX) return { ok: false, hint: "Too far round: come back a little" };
+  return { ok: true, hint: `${Math.round(a)}° round: good` };
+}
+
+function tick() {
+  const s = stats();
+  if (!s) return;
+  const a = angleOk();
+  let hint = a.hint;
+  if (s.light < 40) hint = "Too dark: turn on the light";
+  else if (s.sharp < MIN_SHARP) hint = hint || "Hold still, or come a little closer";
+  const good = a.ok && s.light >= 40 && s.sharp >= MIN_SHARP && s.move < 6;
+  steady = good ? steady + 1 : 0;
+  $("hint").textContent = hint || (good ? "Hold it…" : "Hold still");
+  $("meter").style.width = `${Math.min(100, (steady / STEADY_SAMPLES) * 100)}%`;
+  $("compass").textContent = state.heading === null ? "No compass on this device: tap Take it at each view."
+    : `Compass ${state.heading}°${state.h0 === null ? "" : ` · ${Math.round(Math.abs(turn()))}° from the front`}`;
+  if (steady >= STEADY_SAMPLES) take(s.sharp);
+}
+
+async function take(sharp = null) {
+  steady = -999; // no double shots while this one is saved
+  const v = $("video");
+  const k = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+  const step = STEPS[state.step].view;
+  let view = step;
+  if (step === "front") state.h0 = state.heading;
+  if (step.startsWith("side")) {
+    const t = turn();
+    view = t === null ? (state.frames.some((f) => f.view === "left") ? "right" : "left") : t > 0 ? "left" : "right";
+  }
+  state.frames.push({ blob, view, heading: state.heading, dhash: dhash(c), sharpness: sharp && Math.round(sharp),
+    client_time: new Date().toISOString() });
+  buzz(); say("Got it.");
+  state.step++;
+  setTimeout(() => { steady = 0; nextStep(); }, 900);
+}
+
+// 64-bit difference hash, same as concrete_evidence/views.py: survives resizing and re-saving
+function dhash(canvas) {
+  const t = Object.assign(document.createElement("canvas"), { width: 9, height: 8 });
+  const g = t.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high";
+  g.drawImage(canvas, 0, 0, 9, 8);
+  const d = g.getImageData(0, 0, 9, 8).data;
+  const grey = (x, y) => { const i = 4 * (y * 9 + x); return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; };
+  let bits = "";
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += grey(x + 1, y) > grey(x, y) ? "1" : "0";
+  return BigInt(`0b${bits}`).toString(16).padStart(16, "0");
+}
+
+function drawRing() { // one arc per view: filled when taken, outlined when to come, bright for the current one
+  const r = 48, c = 60, n = STEPS.length, gap = 0.12;
+  let svg = `<circle cx="60" cy="60" r="56" fill="#000a"/>`;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2 + gap, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2 - gap;
+    const p = (a) => `${c + r * Math.cos(a)} ${c + r * Math.sin(a)}`;
+    const done = i < state.frames.length, now = i === state.step;
+    svg += `<path d="M ${p(a0)} A ${r} ${r} 0 0 1 ${p(a1)}" fill="none" stroke-linecap="round" stroke-width="10"
+      stroke="${done ? "#7fd39a" : now ? "#ededea" : "#ffffff40"}"/>`;
+  }
+  svg += `<text x="60" y="68" text-anchor="middle" fill="#fff" font-size="24" font-family="sans-serif">${state.frames.length}/${n}</text>`;
+  $("ring").innerHTML = svg;
+}
+
+function stopGuide() {
+  clearInterval(timer);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null; prev = null;
+}
+
+// ---------- 3. Send ----------
+async function finish() {
+  stopGuide();
+  if (!state.frames.length) { show("setup"); return; }
+  show("busy");
+  const form = new FormData();
+  state.frames.forEach((f, i) => form.append(`frame${i}`, f.blob, `${f.view}.jpg`));
+  form.append("meta", JSON.stringify(state.frames.map(({ blob, ...m }) => m)));
+  form.append("schedule", JSON.stringify(schedule()));
+  form.append("zone", state.zone);
+  form.append("face", state.face);
+  const started = Date.now();
+  for (let attempt = 1; ; attempt++) {
+    $("busy-text").textContent = attempt === 1 ? `Checking ${state.frames.length} views…`
+      : "The model is waking up, about one minute. Still trying…";
+    if (attempt === 2) say("The model is waking up. About one minute.");
+    try {
+      const res = await fetch("/api/check-views", { method: "POST", body: form });
+      const data = await res.json();
+      if (res.status === 503 && data.waking && Date.now() - started < 180000) {
+        await new Promise((ok) => setTimeout(ok, 8000));
+        continue;
+      }
+      if (!res.ok) throw new Error(data.error || `The app answered ${res.status}`);
+      return showResult(data);
+    } catch (err) {
+      $("busy-text").textContent = `${err.message} Tap to try again.`;
+      say("That didn't work. Tap to try again.");
+      $("busy").onclick = () => { $("busy").onclick = null; finish(); };
+      return;
+    }
+  }
+}
+
+// ---------- 4. The answer ----------
+async function showResult(r) {
+  show("result");
+  $("verdict").className = `verdict ${r.light.colour}`;
+  $("headline").textContent = r.light.headline;
+  $("acts").innerHTML = "";
+  for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { textContent: a }));
+  const flags = [...r.integrity.flags, ...r.retake.map((x) => `retake ${x}`)];
+  $("engineer").hidden = !flags.length;
+  $("flags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
+  $("rules").innerHTML = (r.check.checks || []).map((c) => `<li>${c.status.toUpperCase()} · ${escapeHtml(c.detail)}</li>`).join("");
+  $("evidence").innerHTML = r.evidence.map((e) => `<li>${e.view} · ${e.server_time} · sha256 ${e.sha256}</li>`).join("");
+  $("review").href = `/#check-${r.id}`;
+  say(`${r.light.headline}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
+  progress();
+
+  const img = new Image();
+  img.src = r.photo_url;
+  await img.decode().catch(() => null);
+  const cv = $("photo");
+  cv.width = img.naturalWidth || 1; cv.height = img.naturalHeight || 1;
+  const g = cv.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const where = new Map(r.detections.map((d) => [d.track_id, d.centre_px]));
+  const rad = Math.max(18, 0.05 * Math.max(cv.width, cv.height));
+  r.actions.forEach((a, i) => { // the number on the photo is the number of the action
+    const pts = actionIds(a).map((id) => where.get(id)).filter(Boolean);
+    if (!pts.length) return;
+    const x = pts.reduce((s, p) => s + p[0], 0) / pts.length, y = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    if (pts.length === 2) {
+      g.strokeStyle = "#e2632a"; g.lineWidth = rad / 6;
+      g.beginPath(); g.moveTo(...pts[0]); g.lineTo(...pts[1]); g.stroke();
+    }
+    g.fillStyle = "#e2632a"; g.beginPath(); g.arc(x, y, rad, 0, 2 * Math.PI); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = rad / 8; g.stroke();
+    g.fillStyle = "#fff"; g.font = `600 ${rad}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(a.startsWith("Add") ? `+${i + 1}` : String(i + 1), x, y);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+function show(id) { for (const s of ["setup", "guide", "busy", "result"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+
+$("start").onclick = startGuide;
+// Plan B (no camera, or a demo): photos from the gallery. They are marked as uploaded, and the engineer sees that.
+$("pick").onchange = async () => {
+  const files = [...$("pick").files].slice(0, 4);
+  if (!files.length) return;
+  const order = ["front", "left", "right", "corner"];
+  state.frames = [];
+  for (const [i, f] of files.entries()) {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    state.frames.push({ blob, view: order[i], heading: null, dhash: dhash(c), sharpness: null,
+      client_time: new Date().toISOString(), source: "upload" });
+  }
+  $("pick").value = "";
+  finish();
+};
+$("take").onclick = () => take();
+$("skip").onclick = () => { state.step++; nextStep(); };
+$("again").onclick = () => {
+  state.face = { A: "B", B: "C", C: "D", D: "A" }[state.face];
+  render(); show("setup");
+};
+render();
+progress();

@@ -41,3 +41,23 @@ CREATE TABLE IF NOT EXISTS files (
   body          BLOB NOT NULL,
   created_at    TEXT NOT NULL
 );
+
+-- One row per frame of a guided walk-around (POST /api/check-views): the evidence behind a check.
+-- chain = SHA-256 of (previous frame's chain | check id | index | this frame's SHA-256 | server time): change or delete
+-- a stored frame and every chain after it stops adding up. dhash is a 64-bit fingerprint that survives resizing, so a
+-- photo reused from an earlier check is found even when it was re-saved or drawn on.
+CREATE TABLE IF NOT EXISTS frames (
+  check_id     TEXT NOT NULL REFERENCES checks (id),
+  idx          INTEGER NOT NULL,
+  view         TEXT,                        -- front, left, right, corner
+  heading      REAL,                        -- compass degrees when the phone had a compass
+  sha256       TEXT NOT NULL,               -- of the JPEG as received
+  dhash        TEXT,                        -- 16 hex digits, from the phone
+  sharpness    REAL,
+  client_time  TEXT,                        -- the phone's clock (not trusted)
+  server_time  TEXT NOT NULL,               -- the server's clock (trusted)
+  file_key     TEXT,                        -- the original frame in R2 / the files table
+  chain        TEXT NOT NULL,
+  PRIMARY KEY (check_id, idx)
+);
+CREATE INDEX IF NOT EXISTS idx_frames_time ON frames (server_time);

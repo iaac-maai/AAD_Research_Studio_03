@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e0e">
+  <title>Concrete Evidence · Walk-around check</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/capture.css">
+</head>
+<body class="cap">
+  <!-- Guided walk-around (prototype for Akanksha to restyle): logic in capture.js, look in capture.css -->
+
+  <!-- 1. What is being checked: taps only, no typing -->
+  <section id="setup" class="cap-screen">
+    <header class="cap-top"><span class="brand">Concrete Evidence</span><a class="quiet" href="/">Single photo</a></header>
+    <p class="eyebrow"><span>Walk-around check</span><span id="progress"></span></p>
+    <h1>What are you checking?</h1>
+
+    <p class="cap-label">Drawing</p>
+    <div class="chips" id="preset"></div>
+
+    <p class="cap-label">Face</p>
+    <div class="chips" id="face"></div>
+
+    <p class="cap-label">Zone</p>
+    <div class="chips" id="zone"></div>
+
+    <p class="cap-label">Main bar size</p>
+    <div class="chips sizes" id="bar"></div>
+
+    <p class="cap-label">Bars on this face</p>
+    <div class="chips" id="count"></div>
+
+    <p class="cap-sum" id="sum"></p>
+
+    <label class="cap-toggle"><input type="checkbox" id="speak" checked> Read the steps out loud</label>
+    <button class="cap-go" id="start">Start · 4 views</button>
+    <label class="quiet cap-pick" for="pick">No camera? Pick 2–4 photos (front first)</label>
+    <input id="pick" type="file" accept="image/jpeg,image/png" multiple hidden>
+    <p class="muted cap-note">The phone asks for each view in turn: front, one side, the other side, a corner.
+      Hold it still; it takes the picture itself.</p>
+  </section>
+
+  <!-- 2. The guide: camera, the ring of views, one instruction -->
+  <section id="guide" class="cap-screen" hidden>
+    <div class="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <svg class="ring" id="ring" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div class="cam-hint" id="hint"></div>
+      <div class="cam-meter"><span id="meter"></span></div>
+    </div>
+    <p class="cap-step" id="step"></p>
+    <div class="cap-row">
+      <button class="cap-go" id="take">Take it</button>
+      <button class="quiet" id="skip">Skip</button>
+    </div>
+    <p class="muted cap-note" id="compass"></p>
+  </section>
+
+  <!-- 3. Sending -->
+  <section id="busy" class="cap-screen" hidden>
+    <div class="cap-spin" aria-hidden="true"></div>
+    <p class="cap-step" id="busy-text">Checking the views…</p>
+  </section>
+
+  <!-- 4. The answer: one colour, three actions, the photo with numbered markers -->
+  <section id="result" class="cap-screen" hidden>
+    <div class="verdict" id="verdict"><span id="headline"></span></div>
+    <ol class="acts" id="acts"></ol>
+    <canvas id="photo" class="cap-photo"></canvas>
+    <div class="engineer" id="engineer" hidden>
+      <p class="cap-label">For the engineer</p>
+      <ul id="flags"></ul>
+    </div>
+    <details class="cap-more">
+      <summary>Every rule, and the evidence</summary>
+      <ul id="rules"></ul>
+      <ul id="evidence" class="mono"></ul>
+    </details>
+    <div class="cap-row">
+      <button class="cap-go" id="again">Next face</button>
+      <a class="quiet" id="review" href="/">Review on the main page</a>
+    </div>
+  </section>
+
+  <script type="module" src="/capture.js"></script>
+</body>
+</html>
