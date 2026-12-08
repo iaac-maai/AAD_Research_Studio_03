@@ -33,6 +33,7 @@ Usage
   python measure_cage.py photo.jpg --weights best.pt --diameter 12 --spacing 150 --depth --out result
   python measure_cage.py photo.jpg --labels photo.txt --diameter 12 --out result
   python measure_cage.py front.jpg --weights best.pt --hooks hook_cls.pt --views left.jpg right.jpg --out result
+  python measure_cage.py photo.jpg --weights best_v4.pt --stirrup-weights best_s1024.pt --hooks hook_cls.pt --out result
 """
 import argparse
 import json
@@ -348,6 +349,8 @@ def main():
     ap.add_argument("--diameter", type=float, default=12.0, help="bar diameter in mm, from the plans")
     ap.add_argument("--spacing", type=float, default=None, help="spacing from the plans in mm (else median)")
     ap.add_argument("--tol", type=float, default=0.15, help="allowed spacing deviation (0.15 = 15 %%)")
+    ap.add_argument("--stirrup-weights", help="second YOLOv8-seg model used only for stirrups and hooks (e.g. "
+                    "best_s1024.pt); bars still come from --weights")
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--depth", action="store_true", help="split bars into 2 layers with Depth Anything V2")
     ap.add_argument("--hooks", help="hook classifier (YOLOv8-cls best.pt): checks 90/135 deg hooks on each stirrup")
@@ -361,6 +364,11 @@ def main():
     img = cv2.imread(a.image)
     h, w = img.shape[:2]
     objs = from_labels(a.labels, w, h) if a.labels else from_model(a.weights, img, a.conf)
+    if a.stirrup_weights and not a.labels:
+        # mock-up test (8 Dec): s1024 outlines stirrups much better (hooks 11/11 vs 7/11) but misses bars on the
+        # mat; v4 counts the bars. So: bars from --weights, stirrups from --stirrup-weights.
+        objs = [o for o in objs if o[0] != "stirrup"] + [
+            o for o in from_model(a.stirrup_weights, img, a.conf) if o[0] == "stirrup"]
     dep = depth_map(img) if a.depth else None
 
     pieces = bar_pieces(objs, h, w, dep)
@@ -386,7 +394,7 @@ def main():
         per_view, views = [[hk for s in stirrups for hk in s["hooks"]]], []
         for i, vp in enumerate(a.views, 1):
             vimg = cv2.imread(vp)
-            vst = [p for n, p in from_model(a.weights, vimg, a.conf) if n == "stirrup"]
+            vst = [p for n, p in from_model(a.stirrup_weights or a.weights, vimg, a.conf) if n == "stirrup"]
             vh = [hk for p in vst for hk in hc.check_stirrup(vimg, p)]
             per_view.append(vh)
             va = vimg.copy()

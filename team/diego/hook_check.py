@@ -13,6 +13,8 @@ Validation (crop level, 470 crops): says correctly whether a hook complies (135)
 it approves a non-complying crop as 135 in 2.4 % of cases; it finds 64 % of the 135 hooks.
 A missed 135 hook ends up as "check by hand", which is the safe side.
 
+One closure per stirrup (default): only the most confident hook spot of each stirrup is reported.
+
 Several views: each photo is checked on its own (the views are not matched to each other). The cage
 verdict follows the rule agreed for the demo: a 135 hook seen with confidence in any view counts as
 "135 hooks present"; if no view shows one, the cage is flagged for a manual check.
@@ -26,10 +28,11 @@ CLASSES = ("none", "hook_90", "hook_135")
 
 
 class HookChecker:
-    def __init__(self, weights, thr=0.8, imgsz=320, context=1.5, step=0.6):
+    def __init__(self, weights, thr=0.8, imgsz=320, context=1.5, step=0.6, one_per_stirrup=True):
         from ultralytics import YOLO
         self.model = YOLO(weights)
         self.thr, self.imgsz, self.context, self.step = thr, imgsz, context, step
+        self.one_per_stirrup = one_per_stirrup
 
     def crops_along(self, pts, h, w):
         """Square crop boxes (x0, y0, side) along a stirrup outline. Empty if the outline is too small or thin."""
@@ -75,6 +78,12 @@ class HookChecker:
             mine = [v for v in hk["v"] if v[0] == cls]
             out.append(dict(xy=[int(np.mean([v[2] for v in mine])), int(np.mean([v[3] for v in mine]))],
                             cls=cls, conf=round(float(np.mean([v[1] for v in mine])), 2), votes=len(hk["v"])))
+        if self.one_per_stirrup and len(out) > 1:
+            # a closed stirrup has one closure: keep the most confident hook spot. Plain corners and laps
+            # against other bars are often read as 90 deg at lower confidence (mock-up test, 8 Dec).
+            best = max(out, key=lambda h: (h["conf"], h["votes"]))
+            best["other_spots"] = len(out) - 1
+            out = [best]
         return out
 
 

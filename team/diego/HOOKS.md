@@ -1,6 +1,26 @@
 # Hook check: 90° vs 135° (EC8)
 
-Diego, 6 Dec 2026. EC8 asks for stirrup hooks bent to 135°. This step checks it on every stirrup found by model v4.
+Diego, 6 Dec 2026, mock-up test added 8 Dec.
+
+## Mock-up test (8 Dec): the result to show
+
+Photos of our own mock-up (6 mm ribbed bars, 5×5 mat and loose stirrups), stirrups found by the segmentation
+model, then the hook check with one closure per stirrup:
+
+| Photos | v4 stirrups | s1024 stirrups |
+|---|---|---|
+| Loose stirrups with a 135° hook (11 photos, front and ±45°) | 7 / 11 | **11 / 11** |
+| Stirrups with a straight 90° lap (4 photos), flagged "fix" | 4 / 4 | **4 / 4** |
+| Stirrups lying on the 5×5 mat (10 stirrups, 4 photos) | 6 / 10 | 7 / 10 |
+| Non-complying stirrups approved as 135° | 0 | **0** |
+
+- **One closure per stirrup** (new default in `hook_check.py`): a closed stirrup has one closure, so only its most
+  confident hook spot is reported. Before, plain corners and laps against other bars were often reported as 90°.
+- Fails on close-ups of a single corner (no whole stirrup to follow) and, on the mat, bar crossings can look like
+  laps.
+- Recommended setup: **bars from v4, stirrups and hooks from s1024**
+  (`measure_cage.py --weights best_v4.pt --stirrup-weights best_s1024.pt --hooks hook_cls.pt`). s1024 outlines
+  stirrups better but misses some bars of the mat in close top views (photo 02: 6 of 10 bars, v4: 10 of 10). EC8 asks for stirrup hooks bent to 135°. This step checks it on every stirrup found by model v4.
 
 ## How it works
 
@@ -11,6 +31,7 @@ Diego, 6 Dec 2026. EC8 asks for stirrup hooks bent to 135°. This step checks it
 3. **Hook classifier** (YOLOv8m-cls) says `none`, `hook_90` or `hook_135` per crop. A crop counts as a hook only
    at ≥ 0.8 confidence.
 4. Overlapping hook crops are merged into one hook (majority vote).
+5. One closure per stirrup: only the most confident hook spot of each stirrup is kept.
 
 Code: `hook_check.py`, called from `measure_cage.py --hooks hook_cls.pt [--views left.jpg right.jpg]`.
 Extra views are used for hooks only (slanted photos distort the scale, so measuring stays on the front photo).

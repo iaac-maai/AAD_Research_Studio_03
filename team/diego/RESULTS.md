@@ -7,6 +7,25 @@ on dataset version 3).
 
 **Hook check (90° vs 135°, 6 Dec):** see `HOOKS.md`.
 
+## 7 Dec: s1024, a bigger model at 1024 px
+
+YOLOv8s-seg (COCO pretrained) trained at 1024 px on the same data as v4 (Roboflow dataset version 3),
+`train_kaggle_seg1024.ipynb`. Goal: better stirrup outlines, which are thin and lose detail at 640 px.
+
+| Test (407 photos), mAP50 | v4 (n, 640) | s1024 (s, 1024) |
+|---|---|---|
+| Mask, bar | 0.678 | 0.695 |
+| Mask, stirrup | 0.229 | **0.371** |
+| Mask, all | 0.453 | 0.533 |
+| Box, bar | 0.779 | 0.776 |
+| Box, stirrup | 0.578 | 0.550 |
+
+Validation, mask all: 0.555 → 0.658 (stirrup 0.421 → 0.556). CPU time per photo: v4 0.1 s, s1024 0.6 s.
+
+On our mock-up, s1024 finds the stirrups (and their hooks) much better, but misses some bars of the mat in
+close top views, where v4 counts all 10. **App setup: bars from v4, stirrups and hooks from s1024**
+(`measure_cage.py --stirrup-weights`). ONNX: 1×3×1024×1024, opset 12 (Hugging Face, PR for Akshat).
+
 ## 2 Dec: label fix, corrected test, v3 and v4
 
 **Problem found:** rebar-seg and SiteVision have a single class, so their authors outlined stirrups and ties as
