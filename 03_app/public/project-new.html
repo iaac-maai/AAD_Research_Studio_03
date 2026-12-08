@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#efefef">
+  <title>Concrete Evidence · New project</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="/home.css">
+</head>
+<body>
+  <div class="phone">
+    <header class="bar">
+      <a class="round" href="/" aria-label="Back to projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+    </header>
+    <section class="hello"><h1><b>New project</b></h1></section>
+
+    <form id="new-project" class="form" novalidate>
+      <label for="p-name">Project name</label>
+      <input id="p-name" name="name" type="text" maxlength="80" placeholder="e.g. Project 3" autocomplete="off" required>
+
+      <label for="p-city">Site</label>
+      <div class="city-wrap">
+        <input id="p-city" type="text" maxlength="80" placeholder="Finding your location…" autocomplete="off" role="combobox"
+          aria-autocomplete="list" aria-expanded="false" aria-controls="p-city-list">
+        <ul id="p-city-list" class="suggest" role="listbox" hidden></ul>
+      </div>
+
+      <p class="error" id="error" role="alert" hidden></p>
+      <button class="create" type="submit" id="create">Create project</button>
+    </form>
+  </div>
+  <script src="/project-new.js"></script>
+</body>
+</html>

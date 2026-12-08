@@ -61,3 +61,32 @@ CREATE TABLE IF NOT EXISTS frames (
   PRIMARY KEY (check_id, idx)
 );
 CREATE INDEX IF NOT EXISTS idx_frames_time ON frames (server_time);
+
+-- Projects: a site, with its columns. Each column keeps the schedule given for it ("what I gave");
+-- project_checks ties each check to its project and column ("what I got"). Added as new tables, not new columns on
+-- `checks`, so running this file again on the live database stays safe.
+CREATE TABLE IF NOT EXISTS projects (
+  id          TEXT PRIMARY KEY,
+  created_at  TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  city        TEXT,                           -- site town, picks the country and the seismic rules
+  country     TEXT,
+  created_by  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS columns (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL REFERENCES projects (id),
+  mark           TEXT NOT NULL,               -- as on the drawing, e.g. "C1"
+  schedule_json  TEXT,                        -- the latest bar bending schedule for this column
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL,
+  UNIQUE (project_id, mark)
+);
+
+CREATE TABLE IF NOT EXISTS project_checks (
+  check_id    TEXT PRIMARY KEY REFERENCES checks (id),
+  project_id  TEXT NOT NULL REFERENCES projects (id),
+  column_id   TEXT REFERENCES columns (id)
+);
+CREATE INDEX IF NOT EXISTS idx_project_checks_project ON project_checks (project_id);
