@@ -67,3 +67,16 @@ Photo cases download the model from Hugging Face (`iaac-maai/concrete-evidence-r
 Start with 20 photo cases from 3 or more sites (different light, rust, clutter, with and without markers).
 Then report the numbers with every change, so the team and the customer see whether a change helped:
 "spacing within 10 mm on 18 of 20 photos, 1 false alarm, 0 misses" is the 2D story to sell before 3D.
+
+## Labelled datasets (real photos the model never trained on)
+
+```
+python evals/dataset_eval.py <yolo-seg folder> --split test --n 150 [--model best_s1024.onnx --revision refs/pr/3]
+```
+
+matches the model's bar outlines to the labelled ones (IoU ≥ 0.5) and reports **found** (recall: a missed bar is a
+missed fault), **right** (precision: a ghost bar is a false alarm) and how often the **bar count** is exact or within
+one. The dataset needs **one outline per bar** (Diego's Roboflow test set, exported as YOLO-seg, is the right one).
+
+Checked and not usable for this: ConRebSeg (its `exposed_rebar` outlines are patches of exposed mesh in tunnels,
+not single bars: recall comes out 0 on 120 photos for that reason, not because of the model).
