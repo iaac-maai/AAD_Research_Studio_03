@@ -10,7 +10,7 @@
 import { callModel, fromBase64, sha256Hex, toBase64 } from "../../lib/model.js";
 import { validateSchedule } from "../../lib/schedule.js";
 import { putFile } from "../../lib/storage.js";
-import { actions, integrity, light } from "../../lib/views.js";
+import { actions, integrity, light, route } from "../../lib/views.js";
 
 const MAX_FRAMES = 5;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -18,6 +18,7 @@ const ZONES = ["end", "middle"];
 const VIEWS = ["front", "left", "right", "corner", "extra"];
 
 export async function onRequestPost({ request, env }) {
+  const startedAt = Date.now();
   const form = await request.formData();
   let meta, schedule;
   try {
@@ -91,7 +92,11 @@ export async function onRequestPost({ request, env }) {
   const retake = views.flatMap((v) => v.retake.map((r) => `${v.view}: ${r}`));
   const front = results[frontIndex];
   const check = front.check || {};
-  const merged = { light: light(check, retake, integ.flags), actions: actions(check), retake, integrity: integ, views };
+  const routed = route(front, results.filter((_, i) => i !== frontIndex));
+  const engineer = [...integ.flags, ...routed.unsure.map((u) => `not sure: ${u.detail} (${u.why})`)];
+  const merged = { light: light(check, retake, engineer, routed), actions: actions(check, 3, routed), retake,
+    integrity: { ...integ, flags: engineer }, routing: routed, views,
+    timing: { ms: Date.now() - startedAt, model: front.model?.weights || null } };
 
   // 3. Store: the checked front photo, every original frame, the full result
   const id = crypto.randomUUID();

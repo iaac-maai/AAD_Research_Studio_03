@@ -46,22 +46,55 @@ export function integrity(views, earlier = []) {
   return { flags, walk_deg: walk, ok: flags.length === 0 };
 }
 
+// Confidence routing: a fault becomes an order for the crew only when it is backed up, either a second view
+// shows the same kind of fault, or the model is sure of every piece it names. The rest go to the engineer.
+export const SURE_CONF = 0.6;
+
+// Two views agree on a fault when it is the same check and, if both measured it, about the same number (25%)
+function agree(a, b) {
+  if (a.check !== b.check) return false;
+  const x = Number(a.measured), y = Number(b.measured);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
+  return Math.abs(x - y) <= 0.25 * Math.max(Math.abs(x), Math.abs(y), 1);
+}
+
+export function route(front, sides = []) {
+  const dets = new Map((front?.detections || []).map((d) => [d.track_id, d]));
+  const readable = sides.filter((s) => s && !s.error && s.check);
+  const sure = [], unsure = [];
+  for (const item of (front?.check?.checks || []).filter((c) => c.status === "fail")) {
+    const confs = (item.track_ids || []).map((t) => dets.get(t)?.conf).filter(Number.isFinite);
+    const conf = confs.length ? Math.min(...confs) : null;
+    const seen = readable.filter((s) => (s.check.checks || []).some((c) => c.status === "fail" && agree(c, item))).length;
+    const backed = seen > 0 || (conf !== null && conf >= SURE_CONF) || readable.length === 0;
+    const why = `seen in ${seen + 1} of ${readable.length + 1} views` + (conf === null ? "" : `, model ${Math.round(conf * 100)}% sure`);
+    (backed ? sure : unsure).push({ ...item, conf, seen_in: seen + 1, why });
+  }
+  return { sure, unsure };
+}
+
 // What the worker reads first. Green never means "pour": the engineer still signs off.
-export function light(check, retake, flags) {
+export function light(check, retake, flags, routed = null) {
   const items = check?.checks || [];
-  const fails = items.filter((c) => c.status === "fail").length;
+  const fails = routed ? routed.sure.length : items.filter((c) => c.status === "fail").length;
   if (fails) {
     const more = fails > 3 ? " · the first 3 are below" : "";
     return { colour: "red", headline: `${fails} thing${fails === 1 ? "" : "s"} to fix before the pour${more}` };
   }
-  if (flags.length || retake.length || items.some((c) => c.status === "unknown")) {
+  if (flags.length || retake.length || routed?.unsure.length || items.some((c) => c.status === "unknown")) {
     return { colour: "amber", headline: "The engineer needs to look at this one" };
   }
   return { colour: "green", headline: "No faults found: the engineer signs off" };
 }
 
-export function actions(check, limit = 3) {
-  return (check?.fixes || []).slice(0, limit);
+export function actions(check, limit = 3, routed = null) {
+  let fixes = check?.fixes || [];
+  if (routed) {
+    if (!routed.sure.length) return [];
+    const doubtful = new Set(routed.unsure.flatMap((u) => u.track_ids || []));
+    fixes = fixes.filter((f) => !actionIds(f).some((id) => doubtful.has(id)));
+  }
+  return fixes.slice(0, limit);
 }
 
 // Which pieces an action names ("Add a bar between bars 12 and 9" -> [12, 9]): the marker goes between them

@@ -346,3 +346,4 @@ $("again").onclick = () => {
 };
 render();
 progress();
+fetch("/api/wake").catch(() => {}); // start the model server waking while the worker sets up
