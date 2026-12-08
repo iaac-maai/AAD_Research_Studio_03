@@ -416,8 +416,8 @@ def main():
         for r, s in zip(res["stirrups"], stirrups, strict=True):
             r["hooks"] = [dict(cls=hk["cls"], conf=hk["conf"], xy=hk["xy"]) for hk in s["hooks"]]
     json.dump(res, open(a.out + ".json", "w"), indent=2)
-    print(json.dumps({k: res[k] for k in ("bars", "checks_to_review", "stirrup_spacing_mm", "scale_mm_per_px", "hook_check")
-                      if k in res}))
+    keys = ("bars", "checks_to_review", "stirrup_spacing_mm", "scale_mm_per_px", "hook_check")
+    print(json.dumps({k: res[k] for k in keys if k in res}))
 
 
 if __name__ == "__main__":
