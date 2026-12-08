@@ -181,6 +181,8 @@ button.go:hover { background: #2a2a2a; }
 button.go span:last-child { font-size: 26px; transition: transform .2s; }
 button.go:hover span:last-child { transform: translateX(6px); }
 button.go:disabled { opacity: .5; cursor: wait; }
+button.go.alt { margin-top: 10px; background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+button.go.alt:hover { background: var(--paper); }
 button.ghost { min-height: 52px; padding: 0 1rem; cursor: pointer; font: 500 15px var(--font); letter-spacing: .03em;
   color: var(--ink); background: transparent; border: 1px solid var(--ink); }
 button.ghost:hover { background: var(--ink); color: var(--on-dark); }

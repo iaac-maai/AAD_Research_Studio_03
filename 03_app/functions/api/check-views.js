@@ -11,6 +11,7 @@ import { callModel, fromBase64, sha256Hex, toBase64 } from "../../lib/model.js";
 import { validateSchedule } from "../../lib/schedule.js";
 import { putFile } from "../../lib/storage.js";
 import { actions, integrity, light, route } from "../../lib/views.js";
+import { columnMark, projectExists, saveColumn } from "../../lib/projects.js";
 
 const MAX_FRAMES = 5;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -31,6 +32,10 @@ export async function onRequestPost({ request, env }) {
   if (problems.length) {
     return Response.json({ error: `The bar bending schedule needs fixing: ${problems.slice(0, 3).join("; ")}.` },
       { status: 400 });
+  }
+  const projectId = String(form.get("project") || "") || null;
+  if (projectId && !(await projectExists(env, projectId))) {
+    return Response.json({ error: "That project no longer exists. Go back to the projects and pick it again." }, { status: 404 });
   }
   const frames = [];
   for (let i = 0; i < Math.min(meta.length, MAX_FRAMES); i++) {
@@ -118,6 +123,14 @@ export async function onRequestPost({ request, env }) {
     photoKey, resultKey, front.model?.weights || null, (front.detections || []).length, Number(check.faults || 0),
     check.scale?.source || null, JSON.stringify(storedSchedule), JSON.stringify(check),
   ).run();
+
+  // In a project: keep this schedule on its column, and tie the check to the project and column (as /api/check does)
+  if (projectId) {
+    const mark = columnMark(form.get("column"), schedule);
+    const columnId = mark ? await saveColumn(env, projectId, mark, storedSchedule) : null;
+    await env.DB.prepare("INSERT INTO project_checks (check_id, project_id, column_id) VALUES (?, ?, ?)")
+      .bind(id, projectId, columnId).run();
+  }
 
   let chain = (await env.DB.prepare("SELECT chain FROM frames ORDER BY server_time DESC, idx DESC LIMIT 1").first()
     .catch(() => null))?.chain || "genesis";

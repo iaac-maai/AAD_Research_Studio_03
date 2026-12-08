@@ -32,6 +32,16 @@ const STEPS = [
 
 const state = { preset: "Mock-up MC1", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
 
+// Opened from a project's check page ("Walk round instead"): use that column's schedule, face, zone and project
+const HAND = (() => { try { return JSON.parse(sessionStorage.getItem("ce-walk") || "null"); } catch { return null; } })();
+if (HAND?.schedule?.bar_diameter_mm) {
+  const name = HAND.schedule.element || "This column";
+  PRESETS[name] = HAND.schedule;
+  Object.assign(state, { preset: name, bar: HAND.schedule.bar_diameter_mm, count: HAND.schedule.bar_count || 3 });
+  if (HAND.face) state.face = HAND.face;
+  if (HAND.zone) state.zone = HAND.zone;
+}
+
 // ---------- 1. Setup: taps only ----------
 function chips(el, values, get, set, label = (v) => v, extra) {
   el.innerHTML = "";
@@ -48,6 +58,9 @@ function chips(el, values, get, set, label = (v) => v, extra) {
 
 function schedule() {
   const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar, bar_count: state.count };
+  if (HAND && state.preset === (HAND.schedule.element || "This column") && p.bar_spacing_mm
+      && state.bar === HAND.schedule.bar_diameter_mm && state.count === HAND.schedule.bar_count) return p; // as drawn
+  if (!p.column_mm) return p;
   // centre-to-centre of the outer bars of one face, then equal gaps
   const span = p.column_mm[0] - 2 * p.cover_mm - 2 * p.tie_diameter_mm - p.bar_diameter_mm;
   p.bar_spacing_mm = Math.round(span / Math.max(1, p.bar_count - 1));
@@ -109,6 +122,8 @@ function turn() { // signed degrees from the front view, -180..180
 let stream = null, timer = null, prev = null, steady = 0;
 const sample = Object.assign(document.createElement("canvas"), { width: 192, height: 256 });
 
+let torch = { can: false, on: false, dark: 0 };
+
 async function startGuide() {
   await startCompass();
   try {
@@ -120,6 +135,8 @@ async function startGuide() {
     return;
   }
   $("video").srcObject = stream;
+  torch = { track: stream.getVideoTracks()[0], on: false, dark: 0 };
+  torch.can = Boolean(torch.track?.getCapabilities?.().torch); // Android Chrome: yes; iPhone browsers: no
   state.frames = []; state.step = 0; state.h0 = null;
   show("guide");
   nextStep();
@@ -174,7 +191,12 @@ function tick() {
   if (!s) return;
   const a = angleOk();
   let hint = a.hint;
-  if (s.light < 40) hint = "Too dark: turn on the light";
+  torch.dark = s.light < 40 ? torch.dark + 1 : 0;
+  if (torch.can && !torch.on && torch.dark >= 3) { // dark for about a second: the phone's own light comes on
+    torch.on = true;
+    torch.track.applyConstraints({ advanced: [{ torch: true }] }).then(() => say("Torch on.")).catch(() => { torch.can = false; });
+  }
+  if (s.light < 40) hint = torch.can ? "Too dark: turning the torch on" : "Too dark: shine a light on the cage";
   else if (s.sharp < MIN_SHARP) hint = hint || "Hold still, or come a little closer";
   const good = a.ok && s.light >= 40 && s.sharp >= MIN_SHARP && s.move < 6;
   steady = good ? steady + 1 : 0;
@@ -250,6 +272,7 @@ async function finish() {
   form.append("schedule", JSON.stringify(schedule()));
   form.append("zone", state.zone);
   form.append("face", state.face);
+  if (HAND?.project) { form.append("project", HAND.project); form.append("column", HAND.column || ""); }
   const started = Date.now();
   for (let attempt = 1; ; attempt++) {
     $("busy-text").textContent = attempt === 1 ? `Checking ${state.frames.length} views…`
@@ -285,7 +308,8 @@ async function showResult(r) {
   $("flags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
   $("rules").innerHTML = (r.check.checks || []).map((c) => `<li>${c.status.toUpperCase()} · ${escapeHtml(c.detail)}</li>`).join("");
   $("evidence").innerHTML = r.evidence.map((e) => `<li>${e.view} · ${e.server_time} · sha256 ${e.sha256}</li>`).join("");
-  $("review").href = `/#check-${r.id}`;
+  $("review").href = `/check.html?check=${encodeURIComponent(r.id)}` +
+    (HAND?.project ? `&project=${encodeURIComponent(HAND.project)}` : "");
   say(`${r.light.headline}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
   progress();
 
@@ -303,12 +327,12 @@ async function showResult(r) {
     if (!pts.length) return;
     const x = pts.reduce((s, p) => s + p[0], 0) / pts.length, y = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (pts.length === 2) {
-      g.strokeStyle = "#e2632a"; g.lineWidth = rad / 6;
+      g.strokeStyle = "#c8321f"; g.lineWidth = rad / 6;
       g.beginPath(); g.moveTo(...pts[0]); g.lineTo(...pts[1]); g.stroke();
     }
-    g.fillStyle = "#e2632a"; g.beginPath(); g.arc(x, y, rad, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = "#c8321f"; g.beginPath(); g.arc(x, y, rad, 0, 2 * Math.PI); g.fill();
     g.strokeStyle = "#fff"; g.lineWidth = rad / 8; g.stroke();
-    g.fillStyle = "#fff"; g.font = `600 ${rad}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#fff"; g.font = `800 ${rad}px Archivo, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText(a.startsWith("Add") ? `+${i + 1}` : String(i + 1), x, y);
   });
 }

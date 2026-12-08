@@ -114,8 +114,14 @@ def run(img: np.ndarray, schedule_json: str, zone: str, face: str) -> dict:
     schedule = json.loads(schedule_json or "{}")  # check.run fills in the defaults itself
     if not schedule.get("bar_diameter_mm"):
         raise ValueError("the schedule needs bar_diameter_mm")
+    light = None
+    if os.environ.get("LIGHT_FIX") == "1":  # off by default: see concrete_evidence/light.py
+        from concrete_evidence.light import fix_light
+        img, light = fix_light(img)
     out = analyse(img, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME,
                   stirrup_model=STIRRUP_MODEL, hooks=HOOKS)
+    if light:
+        out["light"] = light
     # numbered markers on the photo, one per fix line (the first 3): the fix is shown where it is, not only listed
     out["annotated"] = mark_actions(out["annotated"], out["detections"], out["check"]["fixes"][:3])
     release_extra()

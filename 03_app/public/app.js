@@ -23,9 +23,9 @@ const PRESETS = {
     bar_diameter_mm: 12, bar_count: 3, bar_spacing_mm: 155, tie_diameter_mm: 8, tie_spacing_mm: { end: 90, middle: 180 },
     spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
   },
-  mockup: { // live/schedule_mockup.json: the studio mock-up cage
-    element: "Mock-up column", column_mm: [400, 400], cover_mm: 30, clear_height_mm: 1200, ductility: "DCM",
-    bar_diameter_mm: 16, bar_count: 4, bar_spacing_mm: 400, tie_diameter_mm: 8, tie_spacing_mm: { end: 100, middle: 200 },
+  mockup: { // MC1, the cage Diego built (mockup/cage_mockup.py): 300 x 300, 3 x Ø6 per face at 111 mm, ties Ø6
+    element: "MC1", column_mm: [300, 300], cover_mm: 30, clear_height_mm: 1200, ductility: "DCM",
+    bar_diameter_mm: 6, bar_count: 3, bar_spacing_mm: 111, tie_diameter_mm: 6, tie_spacing_mm: { end: 45, middle: 90 },
     spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
   },
 };
@@ -751,6 +751,16 @@ async function loadProject() {
     return null;
   }
 }
+
+// ---- The guided walk-around (/capture): same schedule, same project, no photo needed here ----
+$("walk").addEventListener("click", () => {
+  const { s, list } = changed();
+  if (list.length) return say($("status"), "The schedule needs fixing first: see the list above.", "error");
+  const hand = { schedule: s, zone: radio("zone"), face: radio("face"), project: PROJECT,
+    column: (s.element || "").replace(/^column\s+/i, "") };
+  try { sessionStorage.setItem("ce-walk", JSON.stringify(hand)); } catch { /* private mode: capture uses its presets */ }
+  location.href = "/capture";
+});
 
 // ---- Start -------------------------------------------------------------------------------------------------------
 fillForm(lastUsed || PRESETS.c1);

@@ -3,21 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0e0e0e">
+  <meta name="theme-color" content="#efefef">
   <title>Concrete Evidence · Walk-around check</title>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono&display=swap">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/capture.css">
 </head>
 <body class="cap">
-  <!-- Guided walk-around (prototype for Akanksha to restyle): logic in capture.js, look in capture.css -->
+  <!-- Guided walk-around: logic in capture.js, look in capture.css (Akanksha's style.css tokens) -->
 
   <!-- 1. What is being checked: taps only, no typing -->
   <section id="setup" class="cap-screen">
-    <header class="cap-top"><span class="brand">Concrete Evidence</span><a class="quiet" href="/">Single photo</a></header>
+    <header class="cap-top"><a class="brand" href="/">CONCRETE EVIDENCE</a><a class="quiet" id="back" href="/check.html">One photo instead</a></header>
     <p class="eyebrow"><span>Walk-around check</span><span id="progress"></span></p>
     <h1>What are you checking?</h1>
 
@@ -84,7 +87,7 @@
     </details>
     <div class="cap-row">
       <button class="cap-go" id="again">Next face</button>
-      <a class="quiet" id="review" href="/">Review on the main page</a>
+      <a class="quiet" id="review" href="/check.html#history">Review</a>
     </div>
   </section>
 
