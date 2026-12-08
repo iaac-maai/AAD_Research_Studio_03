@@ -14,6 +14,11 @@ Settings, from the environment (Render: Environment tab):
   MODEL_REPO    a Hugging Face repo to download the weights from, e.g. iaac-maai/concrete-evidence-rebar
   MODEL_FILE    the file in that repo (default best.onnx)
   CLASS_RENAME  model class=our class, comma separated, e.g. stirrup=tie for Diego's model
+  STIRRUP_FILE  optional: a second segmentation model for the stirrups in MODEL_REPO (Diego's best_s1024.onnx);
+                bars then come from the main model only, stirrups from this one only
+  HOOK_FILE     optional: the hook classifier in MODEL_REPO (hook_cls_m.onnx), run on every stirrup (hooks.py)
+  MODEL_REVISION  optional: the Hugging Face branch or commit to download from (default main)
+Without STIRRUP_FILE and HOOK_FILE the server runs one model, as before.
 """
 
 import base64
@@ -35,17 +40,33 @@ from concrete_evidence.infer import analyse  # noqa: E402
 EXAMPLE_SCHEDULE = (ROOT / "live" / "schedule_example.json").read_text()
 
 
+def download(file: str) -> str:
+    from huggingface_hub import hf_hub_download
+    repo = os.environ["MODEL_REPO"]
+    try:
+        return hf_hub_download(repo, file, revision=os.environ.get("MODEL_REVISION") or None)
+    except Exception as e:  # a wrong name and a private repo both end here
+        raise SystemExit(f"could not download {file} from Hugging Face repo {repo}: check the name, "
+                         f"and for a private repo set HF_TOKEN ({type(e).__name__})") from None
+
+
+def load_extra():
+    """The optional stirrup model and hook classifier (both ONNX, from MODEL_REPO)."""
+    stirrup = hooks = None
+    if os.environ.get("STIRRUP_FILE") and os.environ.get("MODEL_REPO"):
+        from concrete_evidence.onnx_seg import OnnxSeg
+        stirrup = OnnxSeg(download(os.environ["STIRRUP_FILE"]))
+    if os.environ.get("HOOK_FILE") and os.environ.get("MODEL_REPO"):
+        from concrete_evidence.hooks import HookClassifier
+        hooks = HookClassifier(download(os.environ["HOOK_FILE"]))
+    return stirrup, hooks
+
+
 def load_model():
     path = os.environ.get("MODEL_PATH")
     repo = os.environ.get("MODEL_REPO")
     if not path and repo:
-        from huggingface_hub import hf_hub_download
-        file = os.environ.get("MODEL_FILE", "best.onnx")
-        try:
-            path = hf_hub_download(repo, file)
-        except Exception as e:  # a wrong name and a private repo both end here
-            raise SystemExit(f"could not download {file} from Hugging Face repo {repo}: check the name, "
-                             f"and for a private repo set HF_TOKEN ({type(e).__name__})") from None
+        path = download(os.environ.get("MODEL_FILE", "best.onnx"))
     if not path:
         path = str(ROOT / "models" / "best.onnx")
     if not Path(path).exists():
@@ -63,6 +84,10 @@ def parse_rename(text: str) -> dict:
 
 MODEL, MODEL_NAME = load_model()
 RENAME = parse_rename(os.environ.get("CLASS_RENAME", ""))
+STIRRUP_MODEL, HOOKS = load_extra()
+MODELS = {"weights": MODEL_NAME, "rename": RENAME,
+          "stirrups": os.environ.get("STIRRUP_FILE") if STIRRUP_MODEL else None,
+          "hooks": os.environ.get("HOOK_FILE") if HOOKS else None}
 
 
 def decode_image(image_b64: str) -> np.ndarray:
@@ -78,10 +103,11 @@ def run(img: np.ndarray, schedule_json: str, zone: str, face: str) -> dict:
     schedule = json.loads(schedule_json or "{}")  # check.run fills in the defaults itself
     if not schedule.get("bar_diameter_mm"):
         raise ValueError("the schedule needs bar_diameter_mm")
-    out = analyse(img, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME)
+    out = analyse(img, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME,
+                  stirrup_model=STIRRUP_MODEL, hooks=HOOKS)
     ok, jpg = cv2.imencode(".jpg", out.pop("annotated"), [cv2.IMWRITE_JPEG_QUALITY, 85])
     out["annotated_jpg_base64"] = base64.b64encode(jpg.tobytes()).decode()
-    out["model"] = {"weights": MODEL_NAME, "rename": RENAME}
+    out["model"] = MODELS
     return out
 
 

@@ -150,6 +150,7 @@ class OnnxSeg:
 
         opts = ort.SessionOptions()
         opts.enable_cpu_mem_arena = False  # hand memory back after each photo: Render has 512 MB
+        opts.enable_mem_pattern = False  # no pre-planned buffers: ~27 MB less at the peak for a 1024 model
         if threads:
             opts.intra_op_num_threads = threads
         self.session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])

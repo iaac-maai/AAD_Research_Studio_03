@@ -291,7 +291,11 @@ def check_hooks(dets, s, mm, limits=None):
             if tail < tail_min:
                 out.append(_item("hook_tail", "fail", f"hook tail about {tail} mm, needs at least {tail_min:g} mm",
                                  tail, tail_min, [h["track_id"]]))
-    return out or [_item("hooks", "pass", f"{len(hooks)} hook(s), all {want} degrees and long enough")]
+    if out:
+        return out
+    if any(h.get("length_px") or h.get("segments_px") for h in hooks):
+        return [_item("hooks", "pass", f"{len(hooks)} hook(s), all {want} degrees and long enough")]
+    return [_item("hooks", "pass", f"{len(hooks)} hook(s), all {want} degrees (tail length not measured)")]
 
 
 def _ends(d):
