@@ -16,6 +16,8 @@ or fail the cage on their own.
 
 from __future__ import annotations
 
+import re
+
 import cv2
 import numpy as np
 
@@ -26,6 +28,7 @@ VIEWS = ("front", "left", "right", "corner")
 MIN_SHARPNESS = 60.0  # variance of the Laplacian at 640 px: below this the photo is too blurred to outline bars
 MIN_LIGHT, MAX_LIGHT = 40, 235  # mean grey level: too dark (under a slab) or washed out (sun on the lens)
 SAME_PHOTO_BITS = 5  # dHash bits apart: at or below this two frames are the same photo (or a re-shot screen)
+MIN_BAR_PX = 5.0  # a bar thinner than this (at 1600 px) can't be measured: the photo was taken too far away
 MIN_WALK_DEG = 50.0  # compass spread over the views: less and the side views were not taken from the side
 
 
@@ -62,6 +65,10 @@ def quality(bgr: np.ndarray, dets: list[dict] | None = None) -> dict:
         why.append("too bright: turn away from the sun")
     if dets is not None and sum(d["class"] in ("bar", "stirrup", "tie") for d in dets) < 2:
         why.append("no cage found: step back so the whole face is in view")
+    widths = [d.get("steel_width_px") or d.get("thickness_px") for d in dets or [] if d["class"] == "bar"]
+    widths = [w for w in widths if w]
+    if len(widths) >= 2 and float(np.median(widths)) * 1600 / max(bgr.shape[:2]) < MIN_BAR_PX:
+        why.append("bars too thin in the picture: come closer")
     return {"sharpness": sharp, "light": round(light), "ok": not why, "retake": why}
 
 
@@ -117,6 +124,34 @@ def actions(check: dict, hooks: dict | None, limit: int = 3) -> list[str]:
     if hooks and hooks["status"] == "fix" and not any("135" in a for a in out):
         out.insert(0, "Bend the tie hooks to 135° (only 90° hooks seen).")
     return out[:limit]
+
+
+ORANGE, WHITE, DARK = (42, 99, 226), (255, 255, 255), (28, 25, 23)
+_IDS = re.compile(r"\b(?:bars?|hook|tie)\s+(\d+(?:\s+and\s+\d+)*)")
+
+
+def mark_actions(image: np.ndarray, dets: list[dict], acts: list[str]) -> np.ndarray:
+    """Big numbered markers on the photo where each action is: between two bars (a missing bar goes there), on a
+    bar to move or check. The number matches the action line, so a worker can act from the picture alone."""
+    view = image.copy()
+    where = {d.get("track_id"): d["centre_px"] for d in dets if d.get("centre_px")}
+    r = max(18, int(0.03 * max(view.shape[:2])))
+    for n, text in enumerate(acts, 1):
+        m = _IDS.search(text)
+        pts = [where[int(t)] for t in re.findall(r"\d+", m.group(1))] if m else []
+        pts = [p for p in pts if p is not None]
+        if not pts:
+            continue
+        x, y = (int(v) for v in np.mean(pts, axis=0))
+        if len(pts) == 2:
+            cv2.line(view, tuple(int(v) for v in pts[0]), tuple(int(v) for v in pts[1]), ORANGE, max(2, r // 6))
+        cv2.circle(view, (x, y), r, ORANGE, -1, cv2.LINE_AA)
+        cv2.circle(view, (x, y), r, WHITE, max(2, r // 8), cv2.LINE_AA)
+        label = f"+{n}" if text.startswith("Add") else str(n)
+        scale = r / 22
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_DUPLEX, scale, 2)
+        cv2.putText(view, label, (x - tw // 2, y + th // 2), cv2.FONT_HERSHEY_DUPLEX, scale, WHITE, 2, cv2.LINE_AA)
+    return view
 
 
 def analyse_views(
@@ -178,14 +213,15 @@ def analyse_views(
     integ = integrity(per_view, earlier)
     quality_ok = all(v["quality"]["ok"] for v in per_view)
     check = front_out["check"]
+    acts = actions(check, hooks)
     return {
         "light": light(check, hooks, quality_ok, integ["flags"]),
-        "actions": actions(check, hooks),
+        "actions": acts,
         "check": check,
         "hooks": hooks,
         "views": per_view,
         "integrity": integ,
         "retake": [f"{v['view']}: {r}" for v in per_view for r in v["quality"]["retake"]],
         "front": {k: front_out[k] for k in ("detections", "counts", "markers_seen", "mm_per_px")},
-        "annotated": front_out["annotated"],
+        "annotated": mark_actions(front_out["annotated"], front_out["detections"], acts),
     }

@@ -91,3 +91,13 @@ def test_analyse_views_measures_the_front_only(monkeypatch):
     out = analyse_views(frames, {"bar_diameter_mm": 12}, OneBarModel())
     assert len(seen) == 1 and [x["view"] for x in out["views"]] == ["left", "front", "right"]
     assert out["integrity"]["walk_deg"] == 80 and out["light"]["colour"] == "green"
+
+
+def test_markers_go_where_the_action_is():
+    from concrete_evidence.views import _IDS, mark_actions
+
+    assert _IDS.search("Add a bar between bars 12 and 9 (gap 301 mm)").group(1) == "12 and 9"
+    img = np.zeros((400, 600, 3), np.uint8)
+    dets = [{"track_id": 1, "centre_px": [100, 200]}, {"track_id": 2, "centre_px": [300, 200]}]
+    out = mark_actions(img, dets, ["Add a bar between bars 1 and 2 (gap 300 mm, should be 150 mm)."])
+    assert out[200, 200].any() and not out[20, 20].any()  # marker halfway between the bars, nothing elsewhere

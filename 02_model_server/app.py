@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 
 from concrete_evidence.check import summary  # noqa: E402
 from concrete_evidence.infer import analyse  # noqa: E402
+from concrete_evidence.views import mark_actions  # noqa: E402
 
 EXAMPLE_SCHEDULE = (ROOT / "live" / "schedule_example.json").read_text()
 
@@ -79,6 +80,8 @@ def run(img: np.ndarray, schedule_json: str, zone: str, face: str) -> dict:
     if not schedule.get("bar_diameter_mm"):
         raise ValueError("the schedule needs bar_diameter_mm")
     out = analyse(img, schedule, MODEL, zone=zone or None, face=face or None, rename=RENAME)
+    # numbered markers on the photo, one per fix line (the first 3): the fix is shown where it is, not only listed
+    out["annotated"] = mark_actions(out["annotated"], out["detections"], out["check"]["fixes"][:3])
     ok, jpg = cv2.imencode(".jpg", out.pop("annotated"), [cv2.IMWRITE_JPEG_QUALITY, 85])
     out["annotated_jpg_base64"] = base64.b64encode(jpg.tobytes()).decode()
     out["model"] = {"weights": MODEL_NAME, "rename": RENAME}
