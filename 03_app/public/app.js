@@ -56,6 +56,10 @@ const num = (el) => (el.value.trim() === "" ? null : Number(el.value));
 chips($("s-bar"), BAR_SIZES, changed);
 chips($("s-tie"), TIE_SIZES, changed);
 
+// Bar sizes we have measured over the ribs with a caliper (mm). The scale from the bar width uses this, the
+// Eurocode limits keep the nominal size. Ø6 of the mock-up: 6.5 mm (Diego, 9 Dec 2026).
+const OUTER_MM = { 6: 6.5 };
+
 // Form → schedule object (empty fields are left out, as the schema allows)
 function readForm() {
   const s = {};
@@ -68,6 +72,7 @@ function readForm() {
   if (F.city.value.trim()) { s.city = F.city.value.trim(); if (cityCountry) s.country = cityCountry; }
   put("ductility", radio("ductility"));
   put("bar_diameter_mm", chipValue($("s-bar")));
+  put("bar_outer_mm", OUTER_MM[s.bar_diameter_mm] ?? null); // the width the photo shows: over the ribs
   put("bar_count", num(F.count));
   put("bar_spacing_mm", num(F.spacing));
   put("tie_diameter_mm", chipValue($("s-tie")));
