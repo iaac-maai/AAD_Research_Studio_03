@@ -26,15 +26,28 @@ jobs:
       - run: pip install -r 02_model_server/requirements.txt psutil
       - name: warm the model cache (download only)
         run: SETUP=warm STIRRUP_FILE=best_s1024.onnx python .github/memprobe/probe.py
-      - name: two servers, as on Render
-        env:
-          ORT_THREADS: "1"
-          ORT_OPT: basic
-          MALLOC_ARENA_MAX: "2"
+      - run: pip install -r 02_model_server/requirements-stirrups.txt
+      - name: stirrup server A basic
         run: |
-          pip install -r 02_model_server/requirements-stirrups.txt
-          PORT=7861 python -u 02_model_server/stirrup_server.py 2>&1 & PID=$!
-          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ && break; sleep 1; done
-          SETUP=main-server STIRRUP_URL=http://127.0.0.1:7861 python .github/memprobe/probe.py
-          grep -E "VmHWM|VmRSS" /proc/$PID/status
-          kill $PID
+          ORT_THREADS=1 MALLOC_ARENA_MAX=2 ORT_OPT=basic PORT=7861 python -u 02_model_server/stirrup_server.py 2>&1 | grep -v GET & 
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ >/dev/null && break; sleep 1; done
+          python .github/memprobe/client.py
+          pkill -f stirrup_server.py; sleep 2
+      - name: stirrup server B basic noprepack
+        run: |
+          ORT_THREADS=1 MALLOC_ARENA_MAX=2 ORT_OPT=basic ORT_PREPACK=0 PORT=7861 python -u 02_model_server/stirrup_server.py 2>&1 | grep -v GET & 
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ >/dev/null && break; sleep 1; done
+          python .github/memprobe/client.py
+          pkill -f stirrup_server.py; sleep 2
+      - name: stirrup server C all
+        run: |
+          ORT_THREADS=1 MALLOC_ARENA_MAX=2 PORT=7861 python -u 02_model_server/stirrup_server.py 2>&1 | grep -v GET & 
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ >/dev/null && break; sleep 1; done
+          python .github/memprobe/client.py
+          pkill -f stirrup_server.py; sleep 2
+      - name: stirrup server D all noprepack
+        run: |
+          ORT_THREADS=1 MALLOC_ARENA_MAX=2 ORT_PREPACK=0 PORT=7861 python -u 02_model_server/stirrup_server.py 2>&1 | grep -v GET & 
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ >/dev/null && break; sleep 1; done
+          python .github/memprobe/client.py
+          pkill -f stirrup_server.py; sleep 2

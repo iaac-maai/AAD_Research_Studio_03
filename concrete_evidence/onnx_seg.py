@@ -146,7 +146,8 @@ def session_options(threads: int | None = None):
     """ONNX Runtime settings for a small server (Render free: 512 MB, a tenth of a CPU).
 
     ORT_THREADS (default: all cores) caps the threads; on Render the machine reports many cores it doesn't give
-    us, and every thread keeps its own memory. ORT_OPT=basic skips the heavier graph rewrites at load."""
+    us, and every thread keeps its own memory. ORT_OPT=basic skips the heavier graph rewrites at load.
+    ORT_PREPACK=0 keeps one copy of the weights instead of two."""
     import os
 
     import onnxruntime as ort
@@ -160,6 +161,8 @@ def session_options(threads: int | None = None):
         opts.inter_op_num_threads = 1
     if os.environ.get("ORT_OPT") == "basic":
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    if os.environ.get("ORT_PREPACK") == "0":  # don't keep a second, pre-packed copy of the weights
+        opts.add_session_config_entry("session.disable_prepacking", "1")
     return opts
 
 
