@@ -124,6 +124,60 @@ const sample = Object.assign(document.createElement("canvas"), { width: 192, hei
 
 let torch = { can: false, on: false, dark: 0 };
 
+// ---------- light: fix it at the camera, before the picture, not afterwards ----------
+// The video's brightness (0-255, from stats()) is kept between DIM and GLARE by moving the camera's own exposure
+// compensation one step at a time, metered on the middle of the frame where the cage is. Only when the exposure is
+// at its limit and it is still dark does the torch come on. Real light, so the model sees steel, not noise.
+// Chrome on Android exposes these controls; where a browser does not, the camera's automatic exposure is used.
+const DIM = 70, GLARE = 190;
+const cam = { comp: null, last: 0, photoFlash: false };
+
+async function setupExposure(track) {
+  const caps = track?.getCapabilities?.() || {};
+  const want = {};
+  if (caps.exposureMode?.includes("continuous")) want.exposureMode = "continuous";
+  if (caps.pointsOfInterest !== undefined) want.pointsOfInterest = [{ x: 0.5, y: 0.5 }]; // meter on the cage, not the sky
+  if (caps.exposureCompensation) {
+    cam.comp = { ...caps.exposureCompensation, value: track.getSettings?.().exposureCompensation ?? 0 };
+  }
+  if (Object.keys(want).length) await track.applyConstraints({ advanced: [want] }).catch(() => {});
+  try {
+    const pc = await new ImageCapture(track).getPhotoCapabilities();
+    cam.photoFlash = (pc.fillLightMode || []).includes("flash");
+  } catch { cam.photoFlash = false; }
+}
+
+// Returns a hint while it is still adjusting, or "" when the light is fine or can't be changed further
+function adjustExposure(light) {
+  const c = cam.comp;
+  if (!c || !torch.track) return "";
+  const now = Date.now();
+  const step = c.step || 1 / 3;
+  let next = c.value;
+  if (light < DIM && c.value < c.max) next = Math.min(c.max, c.value + step * (light < 40 ? 3 : 1));
+  else if (light > GLARE && c.value > c.min) next = Math.max(c.min, c.value - step * 2);
+  if (next === c.value) return "";
+  if (now - cam.last > 500) { // give the camera time to settle between steps
+    cam.last = now;
+    c.value = next;
+    torch.track.applyConstraints({ advanced: [{ exposureCompensation: next }] }).catch(() => { cam.comp = null; });
+  }
+  return light < DIM ? "Brightening the camera…" : "Too bright: darkening the camera…";
+}
+
+// A still from the camera itself (ImageCapture): better exposed and sharper than a video frame, with the flash when
+// the view is dark. Falls back to the video frame (null) where the browser has no ImageCapture or it fails.
+async function stillPhoto() {
+  if (!("ImageCapture" in window) || !torch.track || torch.track.readyState !== "live") return null;
+  try {
+    const opts = cam.photoFlash && !torch.on && (stats()?.light ?? 255) < DIM ? { fillLightMode: "flash" } : {};
+    const blob = await Promise.race([new ImageCapture(torch.track).takePhoto(opts),
+      new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000))]);
+    return await createImageBitmap(blob);
+  } catch { return null; }
+}
+
+
 async function startGuide() {
   await startCompass();
   try {
@@ -137,6 +191,7 @@ async function startGuide() {
   $("video").srcObject = stream;
   torch = { track: stream.getVideoTracks()[0], on: false, dark: 0 };
   torch.can = Boolean(torch.track?.getCapabilities?.().torch); // Android Chrome: yes; iPhone browsers: no
+  await setupExposure(torch.track);
   state.frames = []; state.step = 0; state.h0 = null;
   show("guide");
   nextStep();
@@ -191,14 +246,16 @@ function tick() {
   if (!s) return;
   const a = angleOk();
   let hint = a.hint;
-  torch.dark = s.light < 40 ? torch.dark + 1 : 0;
-  if (torch.can && !torch.on && torch.dark >= 3) { // dark for about a second: the phone's own light comes on
+  const adjusting = adjustExposure(s.light);
+  torch.dark = s.light < 40 && !adjusting ? torch.dark + 1 : 0;
+  if (torch.can && !torch.on && torch.dark >= 3) { // still dark once the exposure is at its limit: the torch comes on
     torch.on = true;
     torch.track.applyConstraints({ advanced: [{ torch: true }] }).then(() => say("Torch on.")).catch(() => { torch.can = false; });
   }
-  if (s.light < 40) hint = torch.can ? "Too dark: turning the torch on" : "Too dark: shine a light on the cage";
+  if (adjusting) hint = adjusting;
+  else if (s.light < 40) hint = torch.can ? "Too dark: turning the torch on" : "Too dark: shine a light on the cage";
   else if (s.sharp < MIN_SHARP) hint = hint || "Hold still, or come a little closer";
-  const good = a.ok && s.light >= 40 && s.sharp >= MIN_SHARP && s.move < 6;
+  const good = a.ok && !adjusting && s.light >= 40 && s.sharp >= MIN_SHARP && s.move < 6;
   steady = good ? steady + 1 : 0;
   $("hint").textContent = hint || (good ? "Hold it…" : "Hold still");
   $("meter").style.width = `${Math.min(100, (steady / STEADY_SAMPLES) * 100)}%`;
@@ -210,9 +267,12 @@ function tick() {
 async function take(sharp = null) {
   steady = -999; // no double shots while this one is saved
   const v = $("video");
-  const k = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
-  const c = Object.assign(document.createElement("canvas"), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
-  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  const still = await stillPhoto(); // the camera's own photo (full exposure, flash in the dark) where the browser allows
+  const w = still ? still.width : v.videoWidth, h = still ? still.height : v.videoHeight;
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(w * k), height: Math.round(h * k) });
+  c.getContext("2d").drawImage(still || v, 0, 0, c.width, c.height);
+  still?.close?.();
   const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
   const step = STEPS[state.step].view;
   let view = step;
