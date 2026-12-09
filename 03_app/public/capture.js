@@ -53,6 +53,22 @@ if (HAND?.schedule?.bar_diameter_mm) {
 }
 
 // ---------- 1. Setup: taps only ----------
+// Life size on this screen. CSS says 96 px to the inch, phones differ a little: a 1 € coin (23.25 mm) sets it right once.
+const COIN_MM = 23.25, FIT_KEY = "ce-screen-fit";
+let fit = Number(localStorage.getItem(FIT_KEY)) || 1;
+const life = (mm) => Math.round(mm * (96 / 25.4) * fit);
+function showCoin() {
+  $("coin").style.width = $("coin").style.height = `${life(COIN_MM)}px`;
+  $("coin-fit").value = fit;
+}
+$("coin-fit").oninput = () => {
+  fit = Number($("coin-fit").value);
+  try { localStorage.setItem(FIT_KEY, String(fit)); } catch { /* this visit only */ }
+  showCoin();
+  render();
+};
+showCoin();
+
 function chips(el, values, get, set, label = (v) => v, extra) {
   el.innerHTML = "";
   for (const v of values) {
@@ -116,17 +132,16 @@ function render() {
   const mine = Object.keys(MINE);
   $("mine-box").hidden = !mine.length;
   $("forget").hidden = !mine.length;
-  $("shoot").textContent = mine.length ? "Add another drawing" : "Take a photo of the drawing";
+  $("shoot").textContent = mine.length ? "Add another drawing" : "Add the drawing";
   chips($("mine"), mine, () => (state.chosen ? state.preset : null),
     (v) => { choose(v, "Your drawing"); showRead(v); });
   chips($("preset"), EXAMPLES.filter((k) => PRESETS[k]), () => (state.chosen ? state.preset : null),
     (v) => { choose(v, "Example"); showRead(null); });
   $("read").hidden = !state.chosen;
   $("column-only").hidden = isMat();
-  chips($("zone"), ["end", "middle"], () => state.zone, (v) => { state.zone = v; },
-    (v) => (v === "end" ? "End zone" : "Middle"));
+  // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
-    (v) => `<i style="height:${Math.max(3, v / 2)}px"></i>Ø${v}`); // drawn to scale: thicker bar, thicker line
+    (v) => `<i style="width:${life(v)}px;height:${life(v)}px"></i>Ø${v}`);
   chips($("count"), [2, 3, 4, 5, 6], () => state.count, (v) => { state.count = v; });
   if (!state.chosen) return;
   const s = schedule();
@@ -134,25 +149,41 @@ function render() {
   $("sum").textContent = isMat()
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
     : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} on each side` +
-      (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm[state.zone]} mm (${state.zone} zone)` : "") +
+      (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm.end} mm at the ends, ${s.tie_spacing_mm.middle} mm in the middle` : "") +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
 }
 
 // ---------- Step 1: read the drawing (api/schedule-from-drawing); the person confirms or corrects ----------
-$("drawing").onchange = async () => {
-  const f = $("drawing").files[0];
-  $("drawing").value = "";
+// The big button opens two choices: the camera, or a photo or PDF already on the phone
+function showMenu(open) {
+  $("shoot-menu").hidden = !open;
+  $("shoot").setAttribute("aria-expanded", String(open));
+}
+$("shoot").onclick = () => showMenu($("shoot-menu").hidden);
+const PDF_MAX = 10 * 1024 * 1024;
+const isPdfFile = (f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
+
+async function readDrawing(input) {
+  const f = input.files[0];
+  input.value = "";
+  showMenu(false);
   if (!f) return;
-  $("read-status").textContent = "Reading the drawing… up to half a minute.";
+  const pdf = isPdfFile(f);
+  $("read-status").textContent = `Reading the ${pdf ? "PDF" : "drawing"}… up to half a minute.`;
   $("shoot").textContent = "Reading…";
   try {
-    const bmp = await createImageBitmap(f); // a phone photo is large: 1280 px still reads the text, and is much faster
-    const k = Math.min(1, READ_SIDE / Math.max(bmp.width, bmp.height));
-    const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     const form = new FormData();
-    form.append("drawing", await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), "drawing.jpg");
+    if (pdf) { // a PDF goes as it is: the server takes the text out of it
+      if (f.size > PDF_MAX) throw new Error("the PDF is over 10 MB");
+      form.append("drawing", f, f.name || "drawing.pdf");
+    } else {
+      const bmp = await createImageBitmap(f); // a phone photo is large: 1280 px still reads the text, and is much faster
+      const k = Math.min(1, READ_SIDE / Math.max(bmp.width, bmp.height));
+      const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      form.append("drawing", await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), "drawing.jpg");
+    }
     const res = await fetch("/api/schedule-from-drawing", { method: "POST", body: form,
       signal: AbortSignal.timeout(READ_WAIT_MS) }).catch((e) => {
       throw new Error(e.name === "TimeoutError" ? "it took over 40 seconds" : "no connection");
@@ -174,9 +205,10 @@ $("drawing").onchange = async () => {
   } catch (err) {
     $("read-status").textContent = `Couldn't read that drawing (${err.message.replace(/\.$/, "")}). Try a straighter, closer photo, or pick a saved one below.`;
   }
-  $("shoot").textContent = "Take a photo of the drawing";
   render();
-};
+}
+$("drawing").onchange = () => readDrawing($("drawing"));
+$("drawing-file").onchange = () => readDrawing($("drawing-file"));
 
 async function progress() {
   try {
@@ -299,7 +331,7 @@ function tick() {
   steady = good ? steady + 1 : 0;
   $("hint").textContent = hint || (good ? "Hold it…" : "Hold still");
   $("meter").style.width = `${Math.min(100, (steady / STEADY_SAMPLES) * 100)}%`;
-  $("compass").textContent = state.heading === null ? "No compass on this device: tap Take it at each view."
+  $("compass").textContent = state.heading === null ? "No compass on this device: tap Photo at each view."
     : `Compass ${state.heading}°${state.h0 === null ? "" : ` · ${Math.round(Math.abs(turn()))}° from the front`}`;
   if (steady >= STEADY_SAMPLES) take(s.sharp);
 }

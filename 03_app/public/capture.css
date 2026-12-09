@@ -19,7 +19,12 @@
   border-radius: 0; cursor: pointer; }
 .chips button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .sizes button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-.sizes i { display: block; width: 36px; background: currentColor; }
+.sizes button { min-height: 120px; min-width: 84px; padding: 10px 8px; }
+.sizes i { display: block; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1px var(--ink); }
+.cap-true { margin-top: 10px; font-size: 13px; }
+.cap-true summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
+.cap-coin { margin: 12px auto; border-radius: 50%; border: 2px dashed var(--ink); background: #d8b74a33; }
+#coin-fit { width: 100%; min-height: 44px; }
 .cap-sum { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line-2); background: var(--paper);
   font: 400 13px/1.5 var(--mono); color: var(--ink-2); }
 .cap-toggle { display: flex; gap: .6rem; align-items: center; min-height: 48px; margin: 16px 0 0; font: 400 15px var(--font); }
@@ -78,7 +83,13 @@
 .mono { font: 12px/1.6 var(--mono); word-break: break-all; }
 
 /* 3 steps: the drawing is read, then confirmed */
-.cap-shoot { cursor: pointer; }
+.cap-shoot { cursor: pointer; width: 100%; }
+.cap-menu { display: grid; gap: 8px; margin-top: 8px; }
+.cap-menu[hidden] { display: none; }
+.cap-opt { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; border: 1px solid var(--ink);
+  background: var(--paper, #fff); color: var(--ink); font-size: 17px; font-weight: 600; cursor: pointer; }
+.cap-opt span { font-size: 22px; }
+.cap-menu .cap-note { margin: 0; }
 .cap-big { font-size: 20px; line-height: 1.35; font-weight: 600; }
 .cap-missing { color: var(--amber); }
 .cap-eyebrow-dark { color: var(--on-dark-muted); margin-top: 12px; }
