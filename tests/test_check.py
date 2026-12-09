@@ -130,3 +130,13 @@ def test_example_schedules_only_use_fields_the_schema_knows():
     known = set(json.loads((root / "schedule.schema.json").read_text())["properties"])
     for name in ("schedule_example.json", "schedule_mockup.json"):
         assert set(json.loads((root / name).read_text())) <= known, name
+
+
+def test_scale_uses_the_outer_diameter_over_the_ribs_when_given():
+    from concrete_evidence.check import outer_diameter
+    dets = [{"class": "bar", "steel_width_px": 20.0} for _ in range(3)]
+    nominal, _ = scale({"detections": [dict(d) for d in dets]}, {"bar_diameter_mm": 6})
+    ribs, source = scale({"detections": dets}, {"bar_diameter_mm": 6, "bar_outer_mm": 6.5})
+    assert source == "diameter"
+    assert nominal == 6 / 20 and ribs == 6.5 / 20
+    assert outer_diameter({"bar_diameter_mm": 12}) == 12.0
