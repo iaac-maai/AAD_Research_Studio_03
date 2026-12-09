@@ -1,0 +1,37 @@
+"""A length fault is only an order for the crew when it is clear even with the photo's measuring margin."""
+from concrete_evidence.check import DEFAULTS, too_close
+
+S = {**DEFAULTS, "spacing_tol_mm": 25, "tie_tol_mm": 10}
+
+
+def item(check, measured, expected):
+    return {"check": check, "status": "fail", "detail": "x", "measured": measured, "expected": expected,
+            "track_ids": [1, 2]}
+
+
+def test_near_the_limit_goes_to_the_engineer():
+    out = too_close(item("tie_spacing", 220, 200), S, "diameter")  # 220 could be 165: inside 200 + 10
+    assert out["status"] == "unknown" and out["near_limit"] and "engineer decides" in out["detail"]
+    assert out["track_ids"] == [1, 2] and out["measured"] == 220
+
+
+def test_far_outside_stays_a_fault():
+    assert too_close(item("tie_spacing", 400, 200), S, "diameter")["status"] == "fail"  # 400 - 25% = 300 > 210
+    assert too_close(item("spacing", 300, 111), S, "diameter")["status"] == "fail"
+    assert too_close(item("hook_tail", 20, 60), S, "diameter")["status"] == "fail"  # 20 + 25% = 25 < 60
+
+
+def test_short_readings_near_the_minimum_go_to_the_engineer():
+    assert too_close(item("hook_tail", 50, 60), S, "diameter")["status"] == "unknown"
+    assert too_close(item("lap_length", 280, 300), S, "diameter")["status"] == "unknown"
+
+
+def test_markers_measure_the_scale_so_no_margin():
+    assert too_close(item("tie_spacing", 220, 200), S, "markers")["status"] == "fail"
+
+
+def test_counts_and_angles_are_not_lengths():
+    assert too_close(item("bar_count", 2, 3), S, "diameter")["status"] == "fail"
+    assert too_close(item("hook_angle", 90, 135), S, "diameter")["status"] == "fail"
+    passed = {**item("spacing", 111, 111), "status": "pass"}
+    assert too_close(passed, S, "diameter") is passed

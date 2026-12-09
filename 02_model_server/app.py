@@ -17,7 +17,10 @@ Settings, from the environment (Render: Environment tab):
   STIRRUP_FILE  optional: a second segmentation model for the stirrups in MODEL_REPO (Diego's best_s1024.onnx);
                 bars then come from the main model only, stirrups from this one only
   HOOK_FILE     optional: the hook classifier in MODEL_REPO (hook_cls_m.onnx), run on every stirrup (hooks.py)
+  STIRRUP_URL   optional: run the stirrup model on the stirrup server (stirrup_server.py) at this address
+                instead of here; on Render's free 512 MB this server can't hold Gradio and that model at once
   MODEL_REVISION  optional: the Hugging Face branch or commit to download from (default main)
+  ORT_THREADS, ORT_OPT  optional: ONNX Runtime threads and graph optimisation (see onnx_seg.session_options)
 Without STIRRUP_FILE and HOOK_FILE the server runs one model, as before.
 """
 
@@ -55,7 +58,11 @@ def load_extra():
     """The optional stirrup model and hook classifier (both ONNX, from MODEL_REPO)."""
     from concrete_evidence.lazy import Lazy  # loaded per photo, freed after: all three fit in 512 MB
     stirrup = hooks = None
-    if os.environ.get("STIRRUP_FILE") and os.environ.get("MODEL_REPO"):
+    if os.environ.get("STIRRUP_URL"):  # the stirrup model on its own free server (stirrup_server.py)
+        from concrete_evidence.remote_seg import RemoteSeg
+        stirrup = RemoteSeg(os.environ["STIRRUP_URL"])
+        stirrup.wake()  # when this server wakes, wake that one too
+    elif os.environ.get("STIRRUP_FILE") and os.environ.get("MODEL_REPO"):
         from concrete_evidence.onnx_seg import OnnxSeg
         path = download(os.environ["STIRRUP_FILE"])
         stirrup = Lazy(lambda: OnnxSeg(path), release_after=("predict",))
@@ -83,8 +90,10 @@ def load_model():
     if not Path(path).exists():
         raise SystemExit(f"no model at {path}: set MODEL_PATH or MODEL_REPO")
     if path.endswith(".onnx"):
+        from concrete_evidence.lazy import Lazy
         from concrete_evidence.onnx_seg import OnnxSeg
-        return OnnxSeg(path), Path(path).name
+        # freed after each predict too, so only one model is ever in memory: the 512 MB server ran out with all three
+        return Lazy(lambda: OnnxSeg(path), release_after=("predict",)), Path(path).name
     from ultralytics import YOLO  # .pt: only where PyTorch is installed
     return YOLO(path), Path(path).name
 
@@ -97,7 +106,8 @@ MODEL, MODEL_NAME = load_model()
 RENAME = parse_rename(os.environ.get("CLASS_RENAME", ""))
 STIRRUP_MODEL, HOOKS = load_extra()
 MODELS = {"weights": MODEL_NAME, "rename": RENAME,
-          "stirrups": os.environ.get("STIRRUP_FILE") if STIRRUP_MODEL else None,
+          "stirrups": (("best_s1024.onnx on " + STIRRUP_MODEL.url) if hasattr(STIRRUP_MODEL, "url")
+                       else os.environ.get("STIRRUP_FILE")) if STIRRUP_MODEL else None,
           "hooks": os.environ.get("HOOK_FILE") if HOOKS else None}
 
 

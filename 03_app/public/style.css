@@ -213,6 +213,7 @@ button.ghost:hover { background: var(--ink); color: var(--on-dark); }
 .verdict { font-size: clamp(56px, 14vw, 168px); font-weight: 900; line-height: .86; letter-spacing: .03em; text-transform: uppercase;
   margin-left: -.04em; }
 .verdict[data-state=fail] { color: var(--bad-on-dark); }
+.verdict[data-state=review] { color: #e8b931; } /* the engineer decides: the walk-around's amber */
 .verdict[data-state=pass], .verdict[data-state=signed_off] { color: var(--on-dark); }
 .headline { font-size: clamp(22px, 3.2vw, 34px); font-weight: 500; letter-spacing: .03em; margin-top: 16px; }
 .meta { margin-top: 8px; font-size: 13px; letter-spacing: .02em; }

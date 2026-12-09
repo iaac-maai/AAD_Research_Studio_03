@@ -142,18 +142,34 @@ def compare(pt_model, onnx_model, bgr: np.ndarray, imgsz: int = 640, conf: float
     return out
 
 
+def session_options(threads: int | None = None):
+    """ONNX Runtime settings for a small server (Render free: 512 MB, a tenth of a CPU).
+
+    ORT_THREADS (default: all cores) caps the threads; on Render the machine reports many cores it doesn't give
+    us, and every thread keeps its own memory. ORT_OPT=basic skips the heavier graph rewrites at load."""
+    import os
+
+    import onnxruntime as ort
+
+    opts = ort.SessionOptions()
+    opts.enable_cpu_mem_arena = False  # hand memory back after each photo: Render has 512 MB
+    opts.enable_mem_pattern = False  # no pre-planned buffers: ~27 MB less at the peak for a 1024 model
+    threads = threads or int(os.environ.get("ORT_THREADS", "0") or 0)
+    if threads:
+        opts.intra_op_num_threads = threads
+        opts.inter_op_num_threads = 1
+    if os.environ.get("ORT_OPT") == "basic":
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    return opts
+
+
 class OnnxSeg:
     """An exported YOLOv8-seg model. `predict(bgr)` -> [Result], like Ultralytics' YOLO.predict."""
 
     def __init__(self, path: str, threads: int | None = None):
         import onnxruntime as ort
 
-        opts = ort.SessionOptions()
-        opts.enable_cpu_mem_arena = False  # hand memory back after each photo: Render has 512 MB
-        opts.enable_mem_pattern = False  # no pre-planned buffers: ~27 MB less at the peak for a 1024 model
-        if threads:
-            opts.intra_op_num_threads = threads
-        self.session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(str(path), session_options(threads), providers=["CPUExecutionProvider"])
         meta = self.session.get_modelmeta().custom_metadata_map
         self.names = ast.literal_eval(meta["names"]) if "names" in meta else {}
         self.input = self.session.get_inputs()[0].name

@@ -67,6 +67,10 @@ export async function onRequestPost({ request, env }) {
 
   // 3. One row in D1. The "?" placeholders keep the user's text out of the SQL
   const check = result.check || {};
+  const taken = Date.parse(String(form.get("taken") || ""));
+  if (Number.isFinite(taken)) { // the photo is the evidence: an old file is not a check of the cage as it is now
+    check.photo = { taken: new Date(taken).toISOString(), age_min: Math.max(0, Math.round((Date.now() - taken) / 60000)) };
+  }
   await env.DB.prepare(
     `INSERT INTO checks (id, created_at, element, face, zone, file_name, photo_key, result_key, model, pieces, faults,
        scale_source, schedule_json, check_json)

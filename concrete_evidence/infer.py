@@ -16,6 +16,7 @@ import numpy as np
 from .capture import counts, record, records_from_result
 from .check import run as run_checks
 from .markers import DEFAULT_MARKER_MM, MarkerDetector
+from .steel_width import add_steel_widths
 
 GREEN, RED = (60, 170, 60), (40, 40, 220)
 STIRRUP = "stirrup"  # the models' own class name (the server renames it to "tie" for the checks)
@@ -44,6 +45,8 @@ def analyse(image: np.ndarray, schedule: dict, model, zone: str | None = None,
         dets += [d for d in records_from_result(sres, mm) if d["class"] == STIRRUP]
     if hooks is not None:
         dets = [d for d in dets if not str(d["class"]).startswith("hook_")]
+    if not mm:  # no markers: the scale will come from the bars' width, so read it from the photo's edges
+        add_steel_widths(image, dets)
     for i, d in enumerate(dets, 1):  # one photo, no tracking: number the pieces
         if d["track_id"] is None:
             d["track_id"] = i
