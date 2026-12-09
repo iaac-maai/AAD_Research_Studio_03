@@ -36,6 +36,5 @@ jobs:
           PORT=7861 python 02_model_server/stirrup_server.py & PID=$!
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ && break; sleep 1; done
           SETUP=main-server STIRRUP_URL=http://127.0.0.1:7861 python .github/memprobe/probe.py
-          echo "stirrup server: $(grep -E 'VmHWM|VmRSS' /proc/$PID/status | tr -s ' ' | tr '
-' ' ')"
+          grep -E "VmHWM|VmRSS" /proc/$PID/status
           kill $PID
