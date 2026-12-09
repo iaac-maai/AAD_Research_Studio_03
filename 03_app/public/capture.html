@@ -18,35 +18,47 @@
 <body class="cap">
   <!-- Guided walk-around: logic in capture.js, look in capture.css (Akanksha's style.css tokens) -->
 
-  <!-- 1. What is being checked: taps only, no typing -->
+  <!-- Step 1 of 3: the drawing. A photo of it is read (api/schedule-from-drawing), the person confirms -->
   <section id="setup" class="cap-screen">
-    <header class="cap-top"><a class="brand" href="/">CONCRETE EVIDENCE</a><a class="quiet" id="back" href="/check.html">One photo instead</a></header>
-    <p class="eyebrow"><span>Walk-around check</span><span id="progress"></span></p>
-    <h1>What are you checking?</h1>
+    <header class="cap-top"><a class="brand" href="/">CONCRETE EVIDENCE</a><a class="quiet" href="/">Projects</a></header>
+    <p class="eyebrow"><span>Step 1 of 3 · The drawing</span><span id="progress"></span></p>
+    <h1>Snap the drawing</h1>
 
-    <p class="cap-label">Drawing</p>
+    <label class="cap-go cap-shoot" for="drawing" id="shoot">Take a photo of the drawing</label>
+    <input id="drawing" type="file" accept="image/*" capture="environment" hidden>
+    <p class="cap-note" id="read-status">The column or mat detail with its bar schedule. The app reads it; you check it.</p>
+
+    <div id="read" hidden>
+      <p class="cap-label" id="read-what">Read from the drawing</p>
+      <p class="cap-sum cap-big" id="sum"></p>
+      <p class="muted cap-note" id="read-src"></p>
+      <p class="cap-note cap-missing" id="read-missing" hidden></p>
+
+      <p class="cap-label">Main bar size</p>
+      <div class="chips sizes" id="bar"></div>
+
+      <div id="column-only">
+        <p class="cap-label" id="count-label">Bars on each face</p>
+        <div class="chips" id="count"></div>
+        <p class="cap-label">Where on the column</p>
+        <div class="chips" id="zone"></div>
+      </div>
+
+      <button class="cap-go" id="start">Looks right · Step 2</button>
+    </div>
+
+    <p class="cap-label">No drawing to hand? Use a saved one</p>
     <div class="chips" id="preset"></div>
 
-    <p class="cap-label">Face</p>
-    <div class="chips" id="face"></div>
-
-    <p class="cap-label">Zone</p>
-    <div class="chips" id="zone"></div>
-
-    <p class="cap-label">Main bar size</p>
-    <div class="chips sizes" id="bar"></div>
-
-    <p class="cap-label">Bars on this face</p>
-    <div class="chips" id="count"></div>
-
-    <p class="cap-sum" id="sum"></p>
-
-    <label class="cap-toggle"><input type="checkbox" id="speak" checked> Read the steps out loud</label>
-    <button class="cap-go" id="start">Start · 4 views</button>
-    <label class="quiet cap-pick" for="pick">No camera? Pick 2–4 photos (front first)</label>
-    <input id="pick" type="file" accept="image/jpeg,image/png" multiple hidden>
-    <p class="muted cap-note">The phone asks for each view in turn: front, one side, the other side, a corner.
-      Hold it still; it takes the picture itself.</p>
+    <details class="cap-more">
+      <summary>More</summary>
+      <p class="cap-label">Face</p>
+      <div class="chips" id="face"></div>
+      <label class="cap-toggle"><input type="checkbox" id="speak" checked> Read the steps out loud</label>
+      <label class="quiet cap-pick" for="pick">No camera? Pick 2–4 photos (front first)</label>
+      <input id="pick" type="file" accept="image/jpeg,image/png" multiple hidden>
+      <a class="quiet cap-pick" href="/check.html">One photo, with the full schedule form</a>
+    </details>
   </section>
 
   <!-- 2. The guide: camera, the ring of views, one instruction -->
@@ -57,6 +69,7 @@
       <div class="cam-hint" id="hint"></div>
       <div class="cam-meter"><span id="meter"></span></div>
     </div>
+    <p class="eyebrow cap-eyebrow-dark"><span>Step 2 of 3 · Point at the cage</span></p>
     <p class="cap-step" id="step"></p>
     <div class="cap-row">
       <button class="cap-go" id="take">Take it</button>
@@ -73,6 +86,7 @@
 
   <!-- 4. The answer: one colour, three actions, the photo with numbered markers -->
   <section id="result" class="cap-screen" hidden>
+    <p class="eyebrow cap-eyebrow-dark"><span>Step 3 of 3 · What to do</span></p>
     <div class="verdict" id="verdict"><span id="headline"></span></div>
     <ol class="acts" id="acts"></ol>
     <canvas id="photo" class="cap-photo"></canvas>

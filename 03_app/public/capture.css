@@ -76,3 +76,11 @@
 .cap-more summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-size: 11px;
   letter-spacing: .08em; text-transform: uppercase; }
 .mono { font: 12px/1.6 var(--mono); word-break: break-all; }
+
+/* 3 steps: the drawing is read, then confirmed */
+.cap-shoot { cursor: pointer; }
+.cap-big { font-size: 20px; line-height: 1.35; font-weight: 600; }
+.cap-missing { color: var(--amber); }
+.cap-eyebrow-dark { color: var(--on-dark-muted); margin-top: 12px; }
+#preset button { min-height: 44px; font-size: 14px; }
+#setup .cap-more { color: var(--ink); }

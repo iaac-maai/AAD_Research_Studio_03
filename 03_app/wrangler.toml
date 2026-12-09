@@ -27,3 +27,7 @@ database_id = "6ef539c7-c578-4b06-b9c1-ec548951c12e"
 # The password is NOT here: it is a secret.
 #   Locally: APP_PASSWORD=... in .dev.vars (gitignored)
 #   Online:  npx wrangler pages secret put APP_PASSWORD
+
+# Workers AI: reads the photo of the structural drawing (lib/drawing.js). Free daily allowance, no key.
+[ai]
+binding = "AI"

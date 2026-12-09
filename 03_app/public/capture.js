@@ -16,6 +16,10 @@ const PRESETS = {
     bar_diameter_mm: 6, bar_count: 3, tie_diameter_mm: 6, tie_spacing_mm: { end: 45, middle: 90 },
     spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
   },
+  "Mat mock-up": { // the bottom mat: bars both ways, no ties or hooks (update to the model being built)
+    element: "Mat (mock-up)", kind: "mat", bar_diameter_mm: 6, bar_spacing_mm: 145, bar_count: 5,
+    spacing_tol_mm: 25, diameter_tol_mm: 5,
+  },
   "Column 400": {
     element: "Column C1", column_mm: [400, 400], cover_mm: 30, clear_height_mm: 3000, ductility: "DCM",
     bar_diameter_mm: 12, bar_count: 3, tie_diameter_mm: 8, tie_spacing_mm: { end: 90, middle: 180 },
@@ -23,21 +27,26 @@ const PRESETS = {
   },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
-const STEPS = [
+const TOLERANCES = { spacing_tol_mm: 25, diameter_tol_mm: 5, hook_tail_factor: 10 };
+const MAT_STEPS = [
+  { view: "front", say: "Hold the phone above the mat, looking straight down. Fit the whole mat in the picture, then hold still." },
+];
+const COLUMN_STEPS = [
   { view: "front", say: "Stand in front of the face. Fit the whole cage in the picture, then hold still." },
   { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
   { view: "side2", say: "Now walk round to the other side of the front. Hold still." },
   { view: "corner", say: "Go close to one corner, where the tie hooks are. Hold still." },
 ];
+let STEPS = COLUMN_STEPS;
 
-const state = { preset: "Mock-up MC1", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
+const state = { chosen: false, preset: "Mock-up MC1", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
 
 // Opened from a project's check page ("Walk round instead"): use that column's schedule, face, zone and project
 const HAND = (() => { try { return JSON.parse(sessionStorage.getItem("ce-walk") || "null"); } catch { return null; } })();
 if (HAND?.schedule?.bar_diameter_mm) {
   const name = HAND.schedule.element || "This column";
   PRESETS[name] = HAND.schedule;
-  Object.assign(state, { preset: name, bar: HAND.schedule.bar_diameter_mm, count: HAND.schedule.bar_count || 3 });
+  Object.assign(state, { chosen: true, preset: name, bar: HAND.schedule.bar_diameter_mm, count: HAND.schedule.bar_count || 3 });
   if (HAND.face) state.face = HAND.face;
   if (HAND.zone) state.zone = HAND.zone;
 }
@@ -61,31 +70,80 @@ function chips(el, values, get, set, label = (v) => v, extra) {
 const OUTER_MM = { 6: 6.5 };
 
 function schedule() {
-  const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar, bar_count: state.count };
+  const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar };
   if (OUTER_MM[state.bar]) p.bar_outer_mm = OUTER_MM[state.bar]; // the width the photo shows: over the ribs
+  if (p.kind === "mat") return p; // a mat: size, spacing and bars each way as drawn
+  p.bar_count = state.count;
   if (HAND && state.preset === (HAND.schedule.element || "This column") && p.bar_spacing_mm
       && state.bar === HAND.schedule.bar_diameter_mm && state.count === HAND.schedule.bar_count) return p; // as drawn
-  if (!p.column_mm) return p;
+  if (!p.column_mm || !p.cover_mm || !p.tie_diameter_mm) return p; // not enough on the drawing to place the bars
   // centre-to-centre of the outer bars of one face, then equal gaps
   const span = p.column_mm[0] - 2 * p.cover_mm - 2 * p.tie_diameter_mm - p.bar_diameter_mm;
   p.bar_spacing_mm = Math.round(span / Math.max(1, p.bar_count - 1));
   return p;
 }
 
+const isMat = () => PRESETS[state.preset]?.kind === "mat";
+
+function choose(name, how = "") {
+  const p = PRESETS[name];
+  Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count });
+  $("read-what").textContent = how || "Saved drawing";
+}
+
 function render() {
-  chips($("preset"), Object.keys(PRESETS), () => state.preset, (v) => {
-    state.preset = v; state.bar = PRESETS[v].bar_diameter_mm; state.count = PRESETS[v].bar_count;
-  });
+  chips($("preset"), Object.keys(PRESETS).filter((k) => k !== "From the drawing"), () => (state.chosen ? state.preset : null),
+    (v) => { choose(v); $("read-src").textContent = ""; $("read-missing").hidden = true; });
+  $("read").hidden = !state.chosen;
+  $("column-only").hidden = isMat();
   chips($("face"), ["A", "B", "C", "D"], () => state.face, (v) => { state.face = v; });
   chips($("zone"), ["end", "middle"], () => state.zone, (v) => { state.zone = v; },
     (v) => (v === "end" ? "End zone" : "Middle"));
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
     (v) => `<i style="height:${Math.max(3, v / 2)}px"></i>Ø${v}`); // drawn to scale: thicker bar, thicker line
   chips($("count"), [2, 3, 4, 5, 6], () => state.count, (v) => { state.count = v; });
+  if (!state.chosen) return;
   const s = schedule();
-  $("sum").textContent = `${s.element} · face ${state.face} · ${s.bar_count} × Ø${s.bar_diameter_mm} at ` +
-    `${s.bar_spacing_mm} mm · ties Ø${s.tie_diameter_mm} every ${s.tie_spacing_mm[state.zone]} mm`;
+  const mm = (x) => (x ? `${x} mm` : "?");
+  $("sum").textContent = isMat()
+    ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
+    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} per face` +
+      (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm[state.zone]} mm (${state.zone} zone)` : "") +
+      (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
+  $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
 }
+
+// ---------- Step 1: read the drawing (api/schedule-from-drawing); the person confirms or corrects ----------
+$("drawing").onchange = async () => {
+  const f = $("drawing").files[0];
+  $("drawing").value = "";
+  if (!f) return;
+  $("read-status").textContent = "Reading the drawing… about 10 seconds.";
+  $("shoot").textContent = "Reading…";
+  try {
+    const bmp = await createImageBitmap(f); // a phone photo is large: send it at 2000 px, enough to read the text
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const form = new FormData();
+    form.append("drawing", await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), "drawing.jpg");
+    const r = await (await fetch("/api/schedule-from-drawing", { method: "POST", body: form })).json();
+    const col = r.columns?.[0];
+    if (!col) throw new Error(r.note || r.error || "Nothing read");
+    PRESETS["From the drawing"] = { ...TOLERANCES, ...(col.kind === "mat" ? { kind: "mat" } : {}), ...col.values };
+    choose("From the drawing", r.columns.length > 1 ? `Read from the drawing: the first of ${r.columns.length}` : "Read from the drawing");
+    $("read-src").textContent = col.source_text ? `Read from: “${col.source_text}”` : "";
+    const miss = col.missing.filter((m) => m !== "element").map((m) => m.replace(/_mm$/, "").replace(/_/g, " "));
+    $("read-missing").hidden = !miss.length;
+    $("read-missing").textContent = miss.length ? `Not on the drawing: ${miss.join(", ")}. Check before you go on.` : "";
+    $("read-status").textContent = r.note || "";
+    say("Drawing read. Check the numbers.");
+  } catch (err) {
+    $("read-status").textContent = `Couldn't read that drawing (${err.message.replace(/\.$/, "")}). Try a straighter, closer photo, or pick a saved one below.`;
+  }
+  $("shoot").textContent = "Take a photo of the drawing";
+  render();
+};
 
 async function progress() {
   try {
@@ -143,6 +201,7 @@ async function startGuide() {
   torch = { track: stream.getVideoTracks()[0], on: false, dark: 0 };
   torch.can = Boolean(torch.track?.getCapabilities?.().torch); // Android Chrome: yes; iPhone browsers: no
   state.frames = []; state.step = 0; state.h0 = null;
+  STEPS = isMat() ? MAT_STEPS : COLUMN_STEPS;
   show("guide");
   nextStep();
   timer = setInterval(tick, 300);
@@ -371,7 +430,7 @@ $("pick").onchange = async () => {
 $("take").onclick = () => take();
 $("skip").onclick = () => { state.step++; nextStep(); };
 $("again").onclick = () => {
-  state.face = { A: "B", B: "C", C: "D", D: "A" }[state.face];
+  if (!isMat()) state.face = { A: "B", B: "C", C: "D", D: "A" }[state.face];
   render(); show("setup");
 };
 render();
