@@ -33,7 +33,7 @@ jobs:
           MALLOC_ARENA_MAX: "2"
         run: |
           pip install -r 02_model_server/requirements-stirrups.txt
-          PORT=7861 python 02_model_server/stirrup_server.py & PID=$!
+          PORT=7861 python -u 02_model_server/stirrup_server.py 2>&1 & PID=$!
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:7861/ && break; sleep 1; done
           SETUP=main-server STIRRUP_URL=http://127.0.0.1:7861 python .github/memprobe/probe.py
           grep -E "VmHWM|VmRSS" /proc/$PID/status

@@ -30,6 +30,16 @@ from concrete_evidence.remote_seg import to_json  # noqa: E402
 MAX_BYTES = 30 * 2**20
 
 
+def memory() -> str:
+    """Now and peak memory, from Linux (Render's logs show it per photo); empty elsewhere."""
+    try:
+        with open("/proc/self/status") as f:
+            v = {ln.split(":")[0]: int(ln.split()[1]) // 1024 for ln in f if ln.startswith(("VmRSS", "VmHWM"))}
+        return f"memory {v['VmRSS']} MB, peak {v['VmHWM']} MB"
+    except OSError:
+        return ""
+
+
 def model_path() -> str:
     if os.environ.get("STIRRUP_PATH"):
         return os.environ["STIRRUP_PATH"]
@@ -68,6 +78,7 @@ def make_handler(model):
             res = model.predict(img, conf=float(q.get("conf", 0.25)), iou=float(q.get("iou", 0.5)),
                                 max_det=int(q.get("max_det", 500)))[0]
             self._send(200, json.dumps(to_json(res)).encode())
+            print(f"photo {img.shape[1]}x{img.shape[0]}: {len(res.boxes)} found, {memory()}", flush=True)
 
         def log_message(self, fmt, *args):  # one short line per request
             sys.stderr.write(f"{self.command} {self.path.split('?')[0]} {args[1] if len(args) > 1 else ''}\n")
@@ -76,7 +87,11 @@ def make_handler(model):
 
 
 def main():
-    model = OnnxSeg(model_path())
+    print(f"starting, {memory()}", flush=True)
+    path = model_path()
+    print(f"model file ready, {memory()}", flush=True)
+    model = OnnxSeg(path)
+    print(f"model loaded, {memory()}", flush=True)
     port = int(os.environ.get("PORT", 7861))
     print(f"stirrup server on :{port}", flush=True)
     HTTPServer(("0.0.0.0", port), make_handler(model)).serve_forever()  # one photo at a time: memory stays low
