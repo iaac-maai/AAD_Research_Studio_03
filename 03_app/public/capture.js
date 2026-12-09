@@ -130,7 +130,8 @@ let torch = { can: false, on: false, dark: 0 };
 // at its limit and it is still dark does the torch come on. Real light, so the model sees steel, not noise.
 // Chrome on Android exposes these controls; where a browser does not, the camera's automatic exposure is used.
 const DIM = 70, GLARE = 190;
-const cam = { comp: null, last: 0, photoFlash: false };
+const STILL_SLOW_MS = 1500; // a still slower than this (some Androids pause the stream): video frames from then on
+const cam = { comp: null, last: 0, flashOff: false, still: true };
 
 async function setupExposure(track) {
   const caps = track?.getCapabilities?.() || {};
@@ -143,8 +144,9 @@ async function setupExposure(track) {
   if (Object.keys(want).length) await track.applyConstraints({ advanced: [want] }).catch(() => {});
   try {
     const pc = await new ImageCapture(track).getPhotoCapabilities();
-    cam.photoFlash = (pc.fillLightMode || []).includes("flash");
-  } catch { cam.photoFlash = false; }
+    cam.flashOff = (pc.fillLightMode || []).includes("off");
+  } catch { cam.flashOff = false; }
+  cam.still = true;
 }
 
 // Returns a hint while it is still adjusting, or "" when the light is fine or can't be changed further
@@ -165,16 +167,19 @@ function adjustExposure(light) {
   return light < DIM ? "Brightening the camera…" : "Too bright: darkening the camera…";
 }
 
-// A still from the camera itself (ImageCapture): better exposed and sharper than a video frame, with the flash when
-// the view is dark. Falls back to the video frame (null) where the browser has no ImageCapture or it fails.
+// A still from the camera itself (ImageCapture): sharper than a video frame, which helps the bar-width scale.
+// Never the flash: on shiny ribbed steel it gives hard glare, and the models never saw flash photos. With the torch on,
+// the video frame is used: the same continuous light the worker sees. Falls back to the video frame (null) where the
+// browser has no ImageCapture, it fails, or a still is slow; after one slow or failed still, video for the rest.
 async function stillPhoto() {
-  if (!("ImageCapture" in window) || !torch.track || torch.track.readyState !== "live") return null;
+  if (!cam.still || torch.on || !("ImageCapture" in window) || !torch.track || torch.track.readyState !== "live") return null;
+  const started = Date.now();
   try {
-    const opts = cam.photoFlash && !torch.on && (stats()?.light ?? 255) < DIM ? { fillLightMode: "flash" } : {};
-    const blob = await Promise.race([new ImageCapture(torch.track).takePhoto(opts),
-      new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000))]);
+    const blob = await Promise.race([new ImageCapture(torch.track).takePhoto(cam.flashOff ? { fillLightMode: "off" } : {}),
+      new Promise((_, no) => setTimeout(() => no(new Error("slow")), 2500))]);
+    if (Date.now() - started > STILL_SLOW_MS) cam.still = false;
     return await createImageBitmap(blob);
-  } catch { return null; }
+  } catch { cam.still = false; return null; }
 }
 
 
@@ -267,7 +272,7 @@ function tick() {
 async function take(sharp = null) {
   steady = -999; // no double shots while this one is saved
   const v = $("video");
-  const still = await stillPhoto(); // the camera's own photo (full exposure, flash in the dark) where the browser allows
+  const still = await stillPhoto(); // the camera's own photo where the browser allows it quickly, else the video frame
   const w = still ? still.width : v.videoWidth, h = still ? still.height : v.videoHeight;
   const k = Math.min(1, MAX_SIDE / Math.max(w, h));
   const c = Object.assign(document.createElement("canvas"), { width: Math.round(w * k), height: Math.round(h * k) });
