@@ -24,13 +24,19 @@ jobs:
         with:
           python-version-file: .python-version
       - run: pip install -r 02_model_server/requirements.txt psutil
-      - name: new (all lazy + trim)
+      - name: warm the model cache (download only)
+        run: SETUP=warm python .github/memprobe/probe.py
+      - name: new
         run: SETUP=new python .github/memprobe/probe.py
-      - name: new + MALLOC_ARENA_MAX=2
-        run: SETUP=new-arena2 MALLOC_ARENA_MAX=2 python .github/memprobe/probe.py
-      - name: new, no hooks
-        run: SETUP=new-nohooks HOOK_FILE= python .github/memprobe/probe.py
+      - name: new + 1 thread
+        run: SETUP=t1 ORT_THREADS=1 python .github/memprobe/probe.py
+      - name: new + 1 thread + arena2
+        run: SETUP=t1-arena2 ORT_THREADS=1 MALLOC_ARENA_MAX=2 python .github/memprobe/probe.py
+      - name: new + 1 thread + arena2 + basic
+        run: SETUP=t1-arena2-basic ORT_THREADS=1 MALLOC_ARENA_MAX=2 ORT_OPT=basic python .github/memprobe/probe.py
+      - name: same, no hooks
+        run: SETUP=t1-arena2-basic-nohooks HOOK_FILE= ORT_THREADS=1 MALLOC_ARENA_MAX=2 ORT_OPT=basic python .github/memprobe/probe.py
       - name: main (what is live)
         run: |
-          git checkout origin/main -- 02_model_server/app.py concrete_evidence/lazy.py
+          git checkout origin/main -- 02_model_server/app.py concrete_evidence/lazy.py concrete_evidence/onnx_seg.py concrete_evidence/hooks.py
           SETUP=main python .github/memprobe/probe.py
