@@ -70,6 +70,15 @@ def _angle_gap(a: float, b: float) -> float:
     return min(d, 180.0 - d)
 
 
+def outer_diameter(schedule: dict) -> float:
+    """The width a bar shows in a photo, in mm: its outer diameter over the ribs when the schedule gives one
+    (bar_outer_mm), else the nominal diameter. A ribbed bar is wider than its nominal size: Diego's 6 mm mock-up
+    bars measure 6.5 mm over the ribs with a caliper (9 Dec 2026). The nominal size stays the one the Eurocode
+    limits and the bar-size check use."""
+    outer = schedule.get("bar_outer_mm")
+    return float(outer) if outer else float(schedule["bar_diameter_mm"])
+
+
 def scale(capture: dict, schedule: dict) -> tuple[float | None, str]:
     """mm per pixel and where it came from: 'markers', 'diameter' or 'none'."""
     if capture.get("mm_per_px"):
@@ -77,12 +86,13 @@ def scale(capture: dict, schedule: dict) -> tuple[float | None, str]:
     bars = [d for d in capture.get("detections", []) if d.get("class") == BAR]
     # best: the steel's own edges in the photo (steel_width.py); the mask comes out ~1.5-2x wider than thin steel
     steel = [d["steel_width_px"] for d in bars if d.get("steel_width_px")]
+    seen_mm = outer_diameter(schedule)
     if len(steel) >= MIN_EDGE_READINGS:
-        return float(schedule["bar_diameter_mm"]) / median(steel), "diameter"
+        return seen_mm / median(steel), "diameter"
     # else across the axis when the outline has one, else the box's short side
     widths = [d.get("thickness_px") or d["width_px"] for d in bars if d.get("thickness_px") or d.get("width_px")]
     if widths:
-        return float(schedule["bar_diameter_mm"]) / median(widths), "diameter"
+        return seen_mm / median(widths), "diameter"
     return None, "none"
 
 
