@@ -138,7 +138,8 @@ def mark_actions(image: np.ndarray, dets: list[dict], acts: list[str]) -> np.nda
     r = max(18, int(0.03 * max(view.shape[:2])))
     for n, text in enumerate(acts, 1):
         m = _IDS.search(text)
-        pts = [where[int(t)] for t in re.findall(r"\d+", m.group(1))] if m else []
+        # .get: "tie 288" can name a size, not a detection; skip it rather than fail the whole check
+        pts = [where.get(int(t)) for t in re.findall(r"\d+", m.group(1))] if m else []
         pts = [p for p in pts if p is not None]
         if not pts:
             continue

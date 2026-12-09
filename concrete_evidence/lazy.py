@@ -1,7 +1,8 @@
 """Load a model only while it is needed, so three models fit in the free server's 512 MB.
 
-All three of Diego's models (bars, stirrups, hooks) are wrapped in Lazy: loaded on first use, freed again with release(). The stirrup model is freed straight after its one
-predict() per photo, before the hook classifier loads, so the two never sit in memory together.
+All three of Diego's models (bars, stirrups, hooks) are wrapped in Lazy: loaded on first use, freed again with
+release(). The bar and stirrup models are freed straight after their one predict() per photo, so no two models
+sit in memory together.
 Costs a fraction of a second per photo to load; the answers are exactly the same.
 """
 

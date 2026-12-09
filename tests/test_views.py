@@ -101,3 +101,15 @@ def test_markers_go_where_the_action_is():
     dets = [{"track_id": 1, "centre_px": [100, 200]}, {"track_id": 2, "centre_px": [300, 200]}]
     out = mark_actions(img, dets, ["Add a bar between bars 1 and 2 (gap 300 mm, should be 150 mm)."])
     assert out[200, 200].any() and not out[20, 20].any()  # marker halfway between the bars, nothing elsewhere
+
+
+def test_markers_skip_numbers_that_are_not_detections():
+    """A fix can name a number that is no detection (a size); the check must still answer, not crash."""
+    import numpy as np
+
+    from concrete_evidence.views import mark_actions
+
+    img = np.zeros((100, 100, 3), np.uint8)
+    dets = [{"track_id": 1, "centre_px": (20, 50)}]
+    out = mark_actions(img, dets, ["Move tie 288 closer to the next one."])
+    assert out.shape == img.shape
