@@ -78,7 +78,13 @@
 .mono { font: 12px/1.6 var(--mono); word-break: break-all; }
 
 /* 3 steps: the drawing is read, then confirmed */
-.cap-shoot { cursor: pointer; }
+.cap-shoot { cursor: pointer; width: 100%; }
+.cap-menu { display: grid; gap: 8px; margin-top: 8px; }
+.cap-menu[hidden] { display: none; }
+.cap-opt { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; border: 1px solid var(--ink);
+  background: var(--paper, #fff); color: var(--ink); font-size: 17px; font-weight: 600; cursor: pointer; }
+.cap-opt span { font-size: 22px; }
+.cap-menu .cap-note { margin: 0; }
 .cap-big { font-size: 20px; line-height: 1.35; font-weight: 600; }
 .cap-missing { color: var(--amber); }
 .cap-eyebrow-dark { color: var(--on-dark-muted); margin-top: 12px; }

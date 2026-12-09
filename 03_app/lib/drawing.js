@@ -80,3 +80,20 @@ export function readColumns(modelText) {
   return cols.filter((c) => c && typeof c === "object").map(toSchedule)
     .filter((c) => c.values.bar_diameter_mm || c.values.column_mm || c.values.tie_spacing_mm || c.values.bar_spacing_mm);
 }
+
+// A PDF, whatever the phone calls it: the file starts with "%PDF"
+export function isPdf(bytes, type = "", name = "") {
+  if (/pdf/i.test(type) || /\.pdf$/i.test(name)) return true;
+  return bytes.length > 4 && String.fromCharCode(...bytes.slice(0, 4)) === "%PDF";
+}
+
+export const PDF_TEXT_MAX = 12000; // characters of the PDF's text given to the model (a schedule fits easily)
+
+// The PDF's text, via Workers AI toMarkdown (free for PDFs). "" when it has none (a scan).
+export async function pdfText(ai, bytes, name = "drawing.pdf") {
+  const res = await ai.toMarkdown([{ name: /\.pdf$/i.test(name) ? name : "drawing.pdf",
+    blob: new Blob([bytes], { type: "application/pdf" }) }]);
+  const doc = Array.isArray(res) ? res[0] : res;
+  const text = String(doc?.data ?? "").replace(/\n{3,}/g, "\n\n").trim();
+  return text.length < 10 ? "" : text.slice(0, PDF_TEXT_MAX);
+}

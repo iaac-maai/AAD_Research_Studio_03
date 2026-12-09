@@ -29,8 +29,14 @@
       <div class="chips" id="mine"></div>
     </div>
 
-    <label class="cap-go cap-shoot" for="drawing" id="shoot">Take a photo of the drawing</label>
+    <button class="cap-go cap-shoot" id="shoot" type="button" aria-expanded="false" aria-controls="shoot-menu">Add the drawing</button>
+    <div class="cap-menu" id="shoot-menu" hidden>
+      <label class="cap-opt" for="drawing"><span aria-hidden="true">📷</span> Camera</label>
+      <label class="cap-opt" for="drawing-file"><span aria-hidden="true">📁</span> Upload from phone</label>
+      <p class="cap-note">Upload takes a photo or a PDF already on the phone.</p>
+    </div>
     <input id="drawing" type="file" accept="image/*" capture="environment" hidden>
+    <input id="drawing-file" type="file" accept="image/*,application/pdf,.pdf" hidden>
     <p class="cap-note" id="read-status">The column or mat detail with its bar schedule. The app reads it; you check it.</p>
 
     <div id="read" hidden>
@@ -76,7 +82,7 @@
     <p class="eyebrow cap-eyebrow-dark"><span>Step 2 of 3 · Point at the cage</span></p>
     <p class="cap-step" id="step"></p>
     <div class="cap-row">
-      <button class="cap-go" id="take">Take it</button>
+      <button class="cap-go" id="take"><span aria-hidden="true">📷</span> Photo</button>
       <button class="quiet" id="skip">Skip</button>
     </div>
     <p class="muted cap-note" id="compass"></p>
