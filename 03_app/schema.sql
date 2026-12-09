@@ -41,3 +41,52 @@ CREATE TABLE IF NOT EXISTS files (
   body          BLOB NOT NULL,
   created_at    TEXT NOT NULL
 );
+
+-- One row per frame of a guided walk-around (POST /api/check-views): the evidence behind a check.
+-- chain = SHA-256 of (previous frame's chain | check id | index | this frame's SHA-256 | server time): change or delete
+-- a stored frame and every chain after it stops adding up. dhash is a 64-bit fingerprint that survives resizing, so a
+-- photo reused from an earlier check is found even when it was re-saved or drawn on.
+CREATE TABLE IF NOT EXISTS frames (
+  check_id     TEXT NOT NULL REFERENCES checks (id),
+  idx          INTEGER NOT NULL,
+  view         TEXT,                        -- front, left, right, corner
+  heading      REAL,                        -- compass degrees when the phone had a compass
+  sha256       TEXT NOT NULL,               -- of the JPEG as received
+  dhash        TEXT,                        -- 16 hex digits, from the phone
+  sharpness    REAL,
+  client_time  TEXT,                        -- the phone's clock (not trusted)
+  server_time  TEXT NOT NULL,               -- the server's clock (trusted)
+  file_key     TEXT,                        -- the original frame in R2 / the files table
+  chain        TEXT NOT NULL,
+  PRIMARY KEY (check_id, idx)
+);
+CREATE INDEX IF NOT EXISTS idx_frames_time ON frames (server_time);
+
+-- Projects: a site, with its columns. Each column keeps the schedule given for it ("what I gave");
+-- project_checks ties each check to its project and column ("what I got"). Added as new tables, not new columns on
+-- `checks`, so running this file again on the live database stays safe.
+CREATE TABLE IF NOT EXISTS projects (
+  id          TEXT PRIMARY KEY,
+  created_at  TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  city        TEXT,                           -- site town, picks the country and the seismic rules
+  country     TEXT,
+  created_by  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS columns (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL REFERENCES projects (id),
+  mark           TEXT NOT NULL,               -- as on the drawing, e.g. "C1"
+  schedule_json  TEXT,                        -- the latest bar bending schedule for this column
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL,
+  UNIQUE (project_id, mark)
+);
+
+CREATE TABLE IF NOT EXISTS project_checks (
+  check_id    TEXT PRIMARY KEY REFERENCES checks (id),
+  project_id  TEXT NOT NULL REFERENCES projects (id),
+  column_id   TEXT REFERENCES columns (id)
+);
+CREATE INDEX IF NOT EXISTS idx_project_checks_project ON project_checks (project_id);

@@ -13,20 +13,25 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from .capture import counts, records_from_result
+from .capture import counts, record, records_from_result
 from .check import run as run_checks
 from .markers import DEFAULT_MARKER_MM, MarkerDetector
 from .steel_width import add_steel_widths
 
 GREEN, RED = (60, 170, 60), (40, 40, 220)
+STIRRUP = "stirrup"  # the models' own class name (the server renames it to "tie" for the checks)
 
 
 def analyse(image: np.ndarray, schedule: dict, model, zone: str | None = None,
             face: str | None = None, conf: float = 0.25, imgsz: int = 640, marker_mm: float = DEFAULT_MARKER_MM,
-            rename: dict | None = None) -> dict:
+            rename: dict | None = None, stirrup_model=None, hooks=None) -> dict:
     """Check one BGR photo. Returns the check result, the detections and an annotated BGR image.
 
     rename: model class -> our class, e.g. {"stirrup": "tie"} for Diego's model.
+    stirrup_model: a second segmentation model for the stirrups (Diego's s1024). Then bars come from `model`
+    only and stirrups from this one only, both in the photo's pixels.
+    hooks: a hooks.HookClassifier. Then each stirrup's hook is found by the classifier (hooks.py) and the
+    segmentation models' own hook pieces are left out. The result gains "hooks", the cage verdict.
     """
     markers = MarkerDetector(marker_mm)
     found = markers.find(image)
@@ -34,17 +39,38 @@ def analyse(image: np.ndarray, schedule: dict, model, zone: str | None = None,
 
     result = model.predict(image, imgsz=imgsz, conf=conf, max_det=500, retina_masks=True, verbose=False)[0]
     dets = records_from_result(result, mm)
+    if stirrup_model is not None:  # bars from the main model, stirrups from the stirrup model
+        dets = [d for d in dets if d["class"] != STIRRUP]
+        sres = stirrup_model.predict(image, conf=conf, max_det=500, retina_masks=True, verbose=False)[0]
+        dets += [d for d in records_from_result(sres, mm) if d["class"] == STIRRUP]
+    if hooks is not None:
+        dets = [d for d in dets if not str(d["class"]).startswith("hook_")]
     if not mm:  # no markers: the scale will come from the bars' width, so read it from the photo's edges
         add_steel_widths(image, dets)
     for i, d in enumerate(dets, 1):  # one photo, no tracking: number the pieces
-        d["class"] = (rename or {}).get(d["class"], d["class"])
         if d["track_id"] is None:
             d["track_id"] = i
+    found_hooks = []
+    if hooks is not None:
+        for st in [d for d in dets if d["class"] == STIRRUP and d.get("polygon")]:
+            for hk in hooks.check_stirrup(image, st["polygon"]):
+                half = hk["side"] / 2
+                box = (hk["xy"][0] - half, hk["xy"][1] - half, hk["xy"][0] + half, hk["xy"][1] + half)
+                h = record(len(dets) + 1, hk["cls"], hk["conf"], box, mm)
+                h.update({"stirrup_id": st["track_id"], "votes": hk["votes"], "source": "hook classifier"})
+                dets.append(h)
+                found_hooks.append(hk)
+    for d in dets:
+        d["class"] = (rename or {}).get(d["class"], d["class"])
     capture = {"mm_per_px": mm, "markers_seen": sorted(found), "detections": dets}
     check = run_checks(capture, schedule, zone=zone, face=face)
 
-    return {"check": check, "detections": dets, "counts": counts(dets), "markers_seen": sorted(found),
-            "mm_per_px": mm and round(mm, 4), "annotated": annotate(image, dets, check, found)}
+    out = {"check": check, "detections": dets, "counts": counts(dets), "markers_seen": sorted(found),
+           "mm_per_px": mm and round(mm, 4), "annotated": annotate(image, dets, check, found)}
+    if hooks is not None:
+        from .hooks import verdict
+        out["hooks"] = verdict([found_hooks])
+    return out
 
 
 def annotate(image: np.ndarray, dets: list[dict], check: dict, found: dict) -> np.ndarray:

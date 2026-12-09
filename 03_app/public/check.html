@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#efefef">
+  <title>Concrete Evidence · Check</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Concrete Evidence, back to projects">CONCRETE<br>EVIDENCE</a>
+    <nav class="rail" aria-label="Steps">
+      <a href="#photo-step" data-step="photo"><span>01</span>Photograph</a>
+      <a href="#schedule-step" data-step="schedule"><span>02</span>Schedule</a>
+      <a href="#result" data-step="result"><span>03</span>Result</a>
+      <a href="#sign-step" data-step="sign"><span>04</span>Sign</a>
+      <a href="#history" data-step="history"><span>05</span>Record</a>
+    </nav>
+    <form method="post" action="/api/logout"><button class="link" type="submit">Sign out</button></form>
+  </header>
+
+  <main>
+    <form id="check-form" novalidate>
+      <!-- 01 PHOTOGRAPH -->
+      <section class="step" id="photo-step" aria-labelledby="photo-title">
+        <div class="step-head">
+          <span class="step-no">01</span>
+          <h1 id="photo-title">Photograph</h1>
+          <p class="lede">One face of the cage, before the pour, with the four markers in view.</p>
+        </div>
+
+        <label class="drop" id="drop" for="photo">
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" capture="environment">
+          <img id="preview" class="preview" alt="The photo you chose" hidden>
+          <span class="drop-empty" id="drop-empty">
+            <span class="drop-icon" aria-hidden="true"></span>
+            <span class="drop-title">Take or choose a photo</span>
+            <span class="drop-sub">JPEG or PNG · the four corner markers in view</span>
+          </span>
+          <span class="drop-change" id="drop-change" hidden>Change photo</span>
+        </label>
+        <p class="fine"><a href="/markers_A4.png" target="_blank" rel="noopener">Print the marker sheet (A4)</a> · Photograph the cage, not the crew.</p>
+
+        <div class="pair">
+          <fieldset class="field">
+            <legend>Column zone</legend>
+            <div class="seg" role="radiogroup">
+              <input type="radio" name="zone" id="zone-end" value="end" checked><label for="zone-end">End<small>near a floor or beam</small></label>
+              <input type="radio" name="zone" id="zone-middle" value="middle"><label for="zone-middle">Middle<small>in between</small></label>
+            </div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Face</legend>
+            <div class="seg seg-4" role="radiogroup">
+              <input type="radio" name="face" id="face-a" value="A" checked><label for="face-a">A</label>
+              <input type="radio" name="face" id="face-b" value="B"><label for="face-b">B</label>
+              <input type="radio" name="face" id="face-c" value="C"><label for="face-c">C</label>
+              <input type="radio" name="face" id="face-d" value="D"><label for="face-d">D</label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <!-- 02 SCHEDULE -->
+      <section class="step" id="schedule-step" aria-labelledby="schedule-title">
+        <div class="step-head">
+          <span class="step-no">02</span>
+          <h2 id="schedule-title">Schedule</h2>
+          <p class="lede">What the drawing says this column must be. The photo is checked against it and against Eurocode.</p>
+        </div>
+
+        <p class="project-bar" id="project-bar" hidden><a href="/" id="project-back">← Projects</a> <span id="project-name"></span></p>
+        <div class="presets" role="group" aria-label="Start from">
+          <span class="mini" id="presets-label">Start from</span>
+          <button type="button" class="chip" data-preset="c1">Column C1 · 400 × 400</button>
+          <button type="button" class="chip" data-preset="mockup">Studio mock-up MC1</button>
+          <button type="button" class="chip" data-preset="last" id="preset-last" hidden>Last used</button>
+        </div>
+
+        <div class="group">
+          <h3>Column</h3>
+          <div class="grid g4">
+            <div class="field span2">
+              <label for="s-element">Mark on the drawing</label>
+              <input id="s-element" type="text" maxlength="40" placeholder="C1" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="s-b">Width b</label>
+              <div class="unit"><input id="s-b" type="number" inputmode="numeric" min="150" max="2000" step="5"><span>mm</span></div>
+            </div>
+            <div class="field">
+              <label for="s-h">Depth h</label>
+              <div class="unit"><input id="s-h" type="number" inputmode="numeric" min="150" max="2000" step="5"><span>mm</span></div>
+            </div>
+            <div class="field span2">
+              <label for="s-cover">Cover to the ties</label>
+              <div class="unit"><input id="s-cover" type="number" inputmode="numeric" min="10" max="100" step="5"><span>mm</span></div>
+            </div>
+            <div class="field span2">
+              <label for="s-height">Clear height</label>
+              <div class="unit"><input id="s-height" type="number" inputmode="numeric" min="500" max="20000" step="50"><span>mm</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Site and rules</h3>
+          <div class="grid g4">
+            <div class="field span2 city">
+              <label for="s-city">Site city</label>
+              <input id="s-city" type="text" maxlength="80" placeholder="Start typing a town" autocomplete="off" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="city-list">
+              <ul id="city-list" class="city-list" role="listbox" hidden></ul>
+              <p class="hint" id="city-hint">Picks the country and seismic zone. Empty: taken from the photo's GPS if it has one.</p>
+            </div>
+            <fieldset class="field span2">
+              <legend>Ductility class</legend>
+              <div class="seg seg-4" role="radiogroup">
+                <input type="radio" name="ductility" id="d-none" value="none"><label for="d-none">None</label>
+                <input type="radio" name="ductility" id="d-dcl" value="DCL"><label for="d-dcl">DCL</label>
+                <input type="radio" name="ductility" id="d-dcm" value="DCM" checked><label for="d-dcm">DCM</label>
+                <input type="radio" name="ductility" id="d-dch" value="DCH"><label for="d-dch">DCH</label>
+              </div>
+              <p class="hint" id="ductility-hint"></p>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Main bars</h3>
+          <fieldset class="field">
+            <legend>Diameter</legend>
+            <div class="chips" id="s-bar" role="radiogroup" data-name="bar"></div>
+            <p class="hint">Every bar is checked against this size. Without markers it also sets the scale.</p>
+          </fieldset>
+          <div class="grid g4">
+            <div class="field span2">
+              <label for="s-count">Bars on this face</label>
+              <div class="stepper">
+                <button type="button" data-step-for="s-count" data-delta="-1" aria-label="One bar fewer">−</button>
+                <input id="s-count" type="number" inputmode="numeric" min="2" max="20" step="1">
+                <button type="button" data-step-for="s-count" data-delta="1" aria-label="One bar more">+</button>
+              </div>
+              <p class="hint">Corners included: a 4-bar square column shows 2.</p>
+            </div>
+            <div class="field span2">
+              <label for="s-spacing">Spacing, centre to centre <button type="button" class="tag-btn" id="spacing-auto" aria-pressed="true">Auto</button></label>
+              <div class="unit"><input id="s-spacing" type="number" inputmode="numeric" min="30" max="600" step="1"><span>mm</span></div>
+              <p class="hint" id="spacing-hint"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Ties</h3>
+          <fieldset class="field">
+            <legend>Diameter</legend>
+            <div class="chips" id="s-tie" role="radiogroup" data-name="tie"></div>
+          </fieldset>
+          <div class="grid g4">
+            <div class="field span2">
+              <label for="s-tie-end">Spacing in the end zone</label>
+              <div class="unit"><input id="s-tie-end" type="number" inputmode="numeric" min="30" max="400" step="5"><span>mm</span></div>
+            </div>
+            <div class="field span2">
+              <label for="s-tie-mid">Spacing in the middle</label>
+              <div class="unit"><input id="s-tie-mid" type="number" inputmode="numeric" min="30" max="600" step="5"><span>mm</span></div>
+            </div>
+          </div>
+          <p class="hint" id="tie-hint"></p>
+        </div>
+
+        <div class="group">
+          <h3>Hooks</h3>
+          <div class="grid g4">
+            <fieldset class="field span2">
+              <legend>Bend at the tie ends</legend>
+              <div class="seg seg-3" role="radiogroup">
+                <input type="radio" name="hook" id="h-90" value="90"><label for="h-90">90°</label>
+                <input type="radio" name="hook" id="h-135" value="135" checked><label for="h-135">135°</label>
+                <input type="radio" name="hook" id="h-180" value="180"><label for="h-180">180°</label>
+              </div>
+            </fieldset>
+            <div class="field span2">
+              <label for="s-tail">Tail length</label>
+              <div class="unit"><input id="s-tail" type="number" inputmode="decimal" min="3" max="20" step="1"><span>× Ø tie</span></div>
+              <p class="hint" id="tail-hint"></p>
+            </div>
+          </div>
+        </div>
+
+        <details class="group advanced">
+          <summary>Tolerances <span class="mini">advanced</span></summary>
+          <div class="grid g3">
+            <div class="field">
+              <label for="s-tol-spacing">Bar spacing ±</label>
+              <div class="unit"><input id="s-tol-spacing" type="number" min="0" step="1" placeholder="25"><span>mm</span></div>
+            </div>
+            <div class="field">
+              <label for="s-tol-dia">Bar size ±</label>
+              <div class="unit"><input id="s-tol-dia" type="number" min="0" step="1" placeholder="5"><span>mm</span></div>
+            </div>
+            <div class="field">
+              <label for="s-tol-tie">Tie spacing ±</label>
+              <div class="unit"><input id="s-tol-tie" type="number" min="0" step="1" placeholder="10"><span>mm</span></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="group advanced" id="json-box">
+          <summary>As JSON <span class="mini">copy or paste</span></summary>
+          <textarea id="schedule" rows="12" spellcheck="false" aria-label="The schedule as JSON"></textarea>
+          <div class="row-btns">
+            <button type="button" class="ghost" id="json-apply">Fill the form from this</button>
+            <button type="button" class="ghost" id="json-copy">Copy</button>
+          </div>
+          <p class="hint" id="json-status"></p>
+        </details>
+
+        <div class="summary" aria-live="polite">
+          <span class="mini">This check</span>
+          <p id="schedule-summary"></p>
+          <ul id="schedule-problems" class="problems" hidden></ul>
+        </div>
+
+        <button id="walk" class="go" type="button"><span>Walk round the cage · 4 views</span><span aria-hidden="true">→</span></button>
+        <button id="submit" class="go alt" type="submit"><span>One photo only</span><span aria-hidden="true">→</span></button>
+        <p id="status" class="status" role="status" hidden></p>
+
+        <ol class="progress" id="progress" hidden aria-label="Progress">
+          <li data-p="0"><span>01</span>Photograph</li>
+          <li data-p="1"><span>02</span>Detect<small>the model outlines the steel</small></li>
+          <li data-p="2"><span>03</span>Measure<small>pixels become millimetres</small></li>
+          <li data-p="3"><span>04</span>Compare<small>drawing and code, side by side</small></li>
+          <li data-p="4"><span>05</span>Fix<small>a plain fix for each fault</small></li>
+          <li data-p="5"><span>06</span>Sign<small>a person decides</small></li>
+        </ol>
+      </section>
+    </form>
+
+    <!-- 03 RESULT -->
+    <section class="step dark" id="result" hidden aria-labelledby="result-title">
+      <div class="step-head">
+        <span class="step-no">03</span>
+        <h2 id="result-title" class="sr-only">Result</h2>
+        <p class="mini" id="result-where"></p>
+      </div>
+      <p id="verdict" class="verdict"></p>
+      <p id="headline" class="headline"></p>
+      <p id="result-meta" class="meta"></p>
+
+      <div class="result-grid">
+        <div class="result-photo">
+          <div class="viewer">
+            <img id="result-photo" class="photo" alt="The checked photo: pieces named in a fault are outlined in red">
+            <svg id="angle-layer" class="angle-layer" aria-hidden="true" hidden></svg>
+          </div>
+          <div class="view-switch seg" role="group" aria-label="How to colour the pieces">
+            <button type="button" id="view-faults" aria-pressed="true">Faults</button>
+            <button type="button" id="view-angles" aria-pressed="false">By angle</button>
+          </div>
+          <ul id="angle-legend" class="legend" hidden></ul>
+        </div>
+
+        <div class="result-side">
+          <h3>To fix</h3>
+          <ol id="fixes" class="fixes"></ol>
+          <p class="accuracy" id="accuracy"><strong>How sure is this?</strong> On 63 real site photos it never saw in
+            training, the model found about 7 in 10 bars, and about 8 in 10 of its outlines were real bars. It is not yet
+            reliable on ties, stirrups and hooks. Sizes are measured from outlines, so they are approximate. Confirm every
+            fault on site before the pour.</p>
+          <details class="inline">
+            <summary>Every rule checked</summary>
+            <ul id="all-checks" class="all-checks"></ul>
+          </details>
+        </div>
+      </div>
+
+      <details class="inline measurements">
+        <summary>Measurements, piece by piece</summary>
+        <p id="measure-note" class="hint"></p>
+        <div class="table-wrap">
+          <table class="measure">
+            <thead><tr>
+              <th scope="col">#</th><th scope="col">Piece</th><th scope="col">Direction</th>
+              <th scope="col" class="num">Angle</th><th scope="col" class="num">Length</th>
+              <th scope="col" class="num">Width ≈ Ø</th><th scope="col">Segments</th><th scope="col" class="num">Bends</th>
+              <th scope="col">Against the schedule</th>
+            </tr></thead>
+            <tbody id="measure-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- 04 SIGN -->
+    <section class="step" id="sign-step" hidden aria-labelledby="sign-title">
+      <div class="step-head">
+        <span class="step-no">04</span>
+        <h2 id="sign-title">Sign</h2>
+        <p class="lede">The model only suggests. Confirm what you see on site, reject what the app got wrong. The face can be signed off once every fault has a decision.</p>
+      </div>
+      <div class="field name-field">
+        <label for="reviewer">Your name</label>
+        <input id="reviewer" type="text" maxlength="80" autocomplete="name">
+      </div>
+      <p class="mini" id="decided"></p>
+      <ol id="faults" class="faults"></ol>
+      <div class="actions">
+        <button id="save-review" type="button" class="ghost">Save decisions</button>
+        <button id="sign-off" type="button" class="go"><span>Sign off this face</span><span aria-hidden="true">→</span></button>
+      </div>
+      <p id="review-status" class="status" role="status" hidden></p>
+    </section>
+
+    <!-- 05 RECORD -->
+    <section class="step" id="history" aria-labelledby="history-title">
+      <div class="step-head">
+        <span class="step-no">05</span>
+        <h2 id="history-title">Record</h2>
+        <p class="lede">The latest checks. Open one to review or sign it.</p>
+      </div>
+      <ul id="history-list" class="history"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Concrete Evidence · IAAC MaAI 2026</span>
+    <span>Catch it before you cast it.</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

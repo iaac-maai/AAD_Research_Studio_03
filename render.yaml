@@ -18,3 +18,13 @@ services:
         value: stirrup=tie
       - key: HF_HOME
         value: /tmp/hf
+      # Diego's stirrup model (1024 px) and hook classifier. Loaded per photo and freed after (concrete_evidence/lazy.py),
+      # so all three fit in the free 512 MB: peak 424 MB for one photo, 437 MB over four, against 489 MB kept loaded
+      # (Windows, 9 Dec 2026). Pinned to the commit of Hugging Face PR #3, which adds both files; once that PR is
+      # merged, MODEL_REVISION can go.
+      - key: STIRRUP_FILE
+        value: best_s1024.onnx
+      - key: HOOK_FILE
+        value: hook_cls_m.onnx
+      - key: MODEL_REVISION
+        value: 188add6ad959879bd8ba25b1668ca5b21bcfbeb8
