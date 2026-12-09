@@ -45,14 +45,18 @@
       <p class="muted cap-note" id="read-src"></p>
       <p class="cap-note cap-missing" id="read-missing" hidden></p>
 
-      <p class="cap-label">Main bar size</p>
+      <p class="cap-label">Main bar size · hold a real bar to the screen</p>
       <div class="chips sizes" id="bar"></div>
+      <details class="cap-true" id="true-size">
+        <summary>Sizes not true? Match a 1 € coin</summary>
+        <p class="cap-note">Lay a 1 € coin on the circle and slide until they are the same size. The phone remembers.</p>
+        <div class="cap-coin" id="coin"></div>
+        <input type="range" id="coin-fit" min="0.6" max="1.6" step="0.01" aria-label="Circle size">
+      </details>
 
       <div id="column-only">
         <p class="cap-label" id="count-label">Bars on each side</p>
         <div class="chips" id="count"></div>
-        <p class="cap-label">Where on the column</p>
-        <div class="chips" id="zone"></div>
       </div>
 
       <button class="cap-go" id="start">Looks right · Step 2</button>

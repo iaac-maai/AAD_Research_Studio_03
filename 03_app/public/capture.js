@@ -53,6 +53,22 @@ if (HAND?.schedule?.bar_diameter_mm) {
 }
 
 // ---------- 1. Setup: taps only ----------
+// Life size on this screen. CSS says 96 px to the inch, phones differ a little: a 1 € coin (23.25 mm) sets it right once.
+const COIN_MM = 23.25, FIT_KEY = "ce-screen-fit";
+let fit = Number(localStorage.getItem(FIT_KEY)) || 1;
+const life = (mm) => Math.round(mm * (96 / 25.4) * fit);
+function showCoin() {
+  $("coin").style.width = $("coin").style.height = `${life(COIN_MM)}px`;
+  $("coin-fit").value = fit;
+}
+$("coin-fit").oninput = () => {
+  fit = Number($("coin-fit").value);
+  try { localStorage.setItem(FIT_KEY, String(fit)); } catch { /* this visit only */ }
+  showCoin();
+  render();
+};
+showCoin();
+
 function chips(el, values, get, set, label = (v) => v, extra) {
   el.innerHTML = "";
   for (const v of values) {
@@ -123,10 +139,9 @@ function render() {
     (v) => { choose(v, "Example"); showRead(null); });
   $("read").hidden = !state.chosen;
   $("column-only").hidden = isMat();
-  chips($("zone"), ["end", "middle"], () => state.zone, (v) => { state.zone = v; },
-    (v) => (v === "end" ? "End zone" : "Middle"));
+  // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
-    (v) => `<i style="height:${Math.max(3, v / 2)}px"></i>Ø${v}`); // drawn to scale: thicker bar, thicker line
+    (v) => `<i style="width:${life(v)}px;height:${life(v)}px"></i>Ø${v}`);
   chips($("count"), [2, 3, 4, 5, 6], () => state.count, (v) => { state.count = v; });
   if (!state.chosen) return;
   const s = schedule();
@@ -134,7 +149,7 @@ function render() {
   $("sum").textContent = isMat()
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
     : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} on each side` +
-      (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm[state.zone]} mm (${state.zone} zone)` : "") +
+      (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm.end} mm at the ends, ${s.tie_spacing_mm.middle} mm in the middle` : "") +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
 }
