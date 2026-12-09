@@ -83,8 +83,10 @@ def load_model():
     if not Path(path).exists():
         raise SystemExit(f"no model at {path}: set MODEL_PATH or MODEL_REPO")
     if path.endswith(".onnx"):
+        from concrete_evidence.lazy import Lazy
         from concrete_evidence.onnx_seg import OnnxSeg
-        return OnnxSeg(path), Path(path).name
+        # freed after each predict too, so only one model is ever in memory: the 512 MB server ran out with all three
+        return Lazy(lambda: OnnxSeg(path), release_after=("predict",)), Path(path).name
     from ultralytics import YOLO  # .pt: only where PyTorch is installed
     return YOLO(path), Path(path).name
 

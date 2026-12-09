@@ -1,0 +1,36 @@
+# Temporary: measures the model server's memory on Linux (Render's free plan has 512 MB). Removed before merge.
+name: memprobe
+on:
+  push:
+    branches: [akshat/all-lazy]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MODEL_REPO: iaac-maai/concrete-evidence-rebar
+      MODEL_FILE: best.onnx
+      CLASS_RENAME: stirrup=tie
+      STIRRUP_FILE: best_s1024.onnx
+      HOOK_FILE: hook_cls_m.onnx
+      MODEL_REVISION: 188add6ad959879bd8ba25b1668ca5b21bcfbeb8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: pip install -r 02_model_server/requirements.txt psutil
+      - name: new (all lazy + trim)
+        run: SETUP=new python .github/memprobe/probe.py
+      - name: new + MALLOC_ARENA_MAX=2
+        run: SETUP=new-arena2 MALLOC_ARENA_MAX=2 python .github/memprobe/probe.py
+      - name: new, no hooks
+        run: SETUP=new-nohooks HOOK_FILE= python .github/memprobe/probe.py
+      - name: main (what is live)
+        run: |
+          git checkout origin/main -- 02_model_server/app.py concrete_evidence/lazy.py
+          SETUP=main python .github/memprobe/probe.py
