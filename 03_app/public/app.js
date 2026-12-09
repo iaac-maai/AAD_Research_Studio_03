@@ -389,6 +389,7 @@ $("check-form").addEventListener("submit", async (e) => {
   const body = new FormData();
   body.append("photo", await shrink(file), file.name.replace(/\.\w+$/, "") + ".jpg");
   body.append("schedule", JSON.stringify(schedule));
+  if (file.lastModified) body.append("taken", new Date(file.lastModified).toISOString()); // before shrink() re-dates it
   body.append("zone", radio("zone"));
   body.append("face", radio("face"));
   if (PROJECT) { body.append("project", PROJECT); body.append("column", (s.element || "").replace(/^column\s+/i, "")); }
@@ -430,6 +431,8 @@ const CHECK_LABEL = {
 };
 const label = (name) => CHECK_LABEL[name] || String(name).replace(/_/g, " ");
 const two = (n) => String(n).padStart(2, "0");
+const OLD_PHOTO_MIN = 30; // a photo file older than this is not a check of the cage as it is now
+const ago = (min) => min < 120 ? `${min} minutes ago` : min < 2880 ? `${Math.round(min / 60)} hours ago` : `${Math.round(min / 1440)} days ago`;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 async function openCheck(id) {
@@ -450,11 +453,18 @@ async function openCheck(id) {
   const signed = current.review_status === "signed_off";
   const nFaults = Number(current.faults || 0);
   $("result-where").textContent = `${current.element || "Column"} · face ${current.face || "?"} · ${current.zone} zone`;
+  // What only the engineer can decide: readings too close to the limit to call, and a photo that wasn't taken now
+  const engineer = [];
+  const close = (c.checks || []).filter((x) => x.near_limit).length;
+  if (close) engineer.push(`${close} reading${close === 1 ? " is" : "s are"} too close to the limit to call from a photo`);
+  if (c.photo?.age_min > OLD_PHOTO_MIN) engineer.push(`the photo is dated ${ago(c.photo.age_min)}, not taken just now`);
   const verdict = $("verdict");
-  verdict.dataset.state = signed ? "signed_off" : nFaults ? "fail" : "pass";
-  verdict.textContent = signed ? "Signed off" : nFaults ? "Not ready" : "Ready";
+  verdict.dataset.state = signed ? "signed_off" : nFaults ? "fail" : engineer.length ? "review" : "pass";
+  verdict.textContent = signed ? "Signed off" : nFaults ? "Not ready" : engineer.length ? "Engineer" : "Ready";
+  const also = engineer.length ? ` The engineer decides: ${engineer.join("; ")}.` : "";
   $("headline").textContent = signed ? `Ready for the pour. Signed by ${current.signed_off_by || "a reviewer"}.`
-    : nFaults ? `${nFaults} ${nFaults === 1 ? "thing" : "things"} to fix before the pour.` : "All checks pass. A person still confirms before the pour.";
+    : nFaults ? `${nFaults} ${nFaults === 1 ? "thing" : "things"} to fix before the pour.${also}`
+      : engineer.length ? `Nothing to fix for sure.${also}` : "All checks pass. The engineer still signs before the pour.";
   const when = new Date(current.created_at).toLocaleString();
   const scale = c.scale?.source === "markers" ? "measured with the markers"
     : c.scale?.source ? "scale from the bar size (no markers seen)" : "no scale";
@@ -467,7 +477,7 @@ async function openCheck(id) {
     : [el("li", { className: "none", textContent: "No faults found." })]));
 
   $("all-checks").replaceChildren(...(c.checks || []).map((x) => {
-    const li = el("li", {}, el("span", { textContent: label(x.check) }), el("span", { className: "res", textContent: x.status }));
+    const li = el("li", {}, el("span", { textContent: label(x.check) }), el("span", { className: "res", textContent: x.near_limit ? "engineer" : x.status }));
     li.dataset.state = x.status;
     if (x.detail) li.append(el("span", { className: "detail", textContent: x.detail }));
     return li;

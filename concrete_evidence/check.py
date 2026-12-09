@@ -42,6 +42,18 @@ DEFAULTS = {
     "lap_parallel_deg": 10.0, # two bars this close to parallel, side by side, may be a lap
 }
 BAR, TIE = "bar", "tie"
+# How far a length read from a photo can be off when the scale comes from the bar size (no markers): on Diego's
+# real photos, checked against a tape, about 25% (8 Dec 2026). A fault inside this margin is too close to call: it
+# goes to the engineer as "check", never to the crew as "fix". The Eurocode sets the limit, the app measures, the
+# engineer signs. With markers the scale is measured, so no margin.
+SCALE_MARGIN = {"diameter": 0.25, "markers": 0.0}
+# The checks that read a length in mm from the photo, and the range each one allows (low, high)
+_MM_ALLOWED = {
+    "spacing": lambda e, s: (e - float(s["spacing_tol_mm"]), e + float(s["spacing_tol_mm"])),
+    "tie_spacing": lambda e, s: (float("-inf"), e + float(s["tie_tol_mm"])),
+    "hook_tail": lambda e, s: (e, float("inf")),
+    "lap_length": lambda e, s: (e, float("inf")),
+}
 MIN_EDGE_READINGS = 3  # bars with a width read from the photo's edges before the scale trusts them over the masks
 ZONES = ("end", "middle")
 
@@ -359,6 +371,23 @@ def check_laps(bars, s, mm):
     return out
 
 
+def too_close(item: dict, s: dict, source: str) -> dict:
+    """A failed length check stays a fault only if it is still outside the allowed range when the reading is off by
+    the scale's margin either way (SCALE_MARGIN). Else it becomes "unknown", flagged near_limit, for the engineer."""
+    allowed, margin = _MM_ALLOWED.get(item["check"]), SCALE_MARGIN.get(source, 0.0)
+    m, e = item.get("measured"), item.get("expected")
+    if item["status"] != "fail" or not allowed or not margin or m is None or e is None:
+        return item
+    lo, hi = allowed(float(e), s)
+    low, high = float(m) * (1 - margin), float(m) * (1 + margin)
+    if high < lo or low > hi:  # outside even at the edge of the margin: a clear fault
+        return item
+    pct = round(margin * 100)
+    return {**item, "status": "unknown", "near_limit": True,
+            "detail": f"{item['detail']}: too close to call from a photo without markers (lengths ±{pct}%), "
+                      "the engineer decides"}
+
+
 def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None = None) -> dict:
     """All checks for one capture. Returns a result that waits for a person's review.
 
@@ -389,6 +418,7 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
         pairs = frozenset(tuple(i["track_ids"]) for i in laps)
         items += (check_count(bars, s, pairs) + check_diameter(bars, s, mm, source) + check_spacing(bars, s, mm, pairs)
                   + check_ties(dets, bars, s, mm, limits, zone) + check_hooks(dets, s, mm, limits) + laps)
+    items = [too_close(i, s, source) for i in items]
     faults = [i for i in items if i["status"] == "fail"]
     result = {"element": s.get("element", ""), "face": face, "zone": zone, "place": place,
               "scale": {"mm_per_px": mm and round(mm, 4), "source": source},
