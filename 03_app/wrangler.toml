@@ -7,6 +7,8 @@ compatibility_date = "2026-11-01"
 # The model server on Render (render.yaml at the repo root), no slash at the end.
 # Locally, .dev.vars sets MODEL_URL=http://127.0.0.1:7860 instead.
 MODEL_URL = "https://concrete-evidence-model.onrender.com"
+# Diego's 1024 px stirrup model runs on a second free server (02_model_server/stirrup_server.py); /api/wake nudges it.
+STIRRUP_URL = "https://concrete-evidence-stirrups.onrender.com"
 MODEL_API_NAME = "predict"
 
 # One row per check: `npx wrangler d1 create concrete-evidence-db` prints the id to paste here

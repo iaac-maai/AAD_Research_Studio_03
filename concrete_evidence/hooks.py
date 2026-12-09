@@ -38,10 +38,9 @@ class HookClassifier:
     ):
         import onnxruntime as ort
 
-        opts = ort.SessionOptions()
-        opts.enable_cpu_mem_arena = False  # hand memory back after each photo: Render has 512 MB
-        opts.enable_mem_pattern = False
-        self.session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+        from concrete_evidence.onnx_seg import session_options
+
+        self.session = ort.InferenceSession(str(path), session_options(), providers=["CPUExecutionProvider"])
         meta = self.session.get_modelmeta().custom_metadata_map
         names = ast.literal_eval(meta["names"]) if "names" in meta else {0: "hook_135", 1: "hook_90", 2: "none"}
         self.names = [names[i] for i in sorted(names)]

@@ -1,5 +1,7 @@
 # Render Blueprint: the model server (02_model_server/app.py). render.com -> New -> Blueprint -> this repo.
 # Python comes from .python-version (3.13). Free plan: 512 MB, sleeps after 15 min, ~1 min to wake.
+# Two free services: the model server (bars + hooks, Gradio; peak 347 MB on Linux) and the stirrup server
+# (Diego's 1024 px stirrup model, no Gradio; peak 436 MB). Together they keep all three of Diego's models.
 services:
   - type: web
     name: concrete-evidence-model
@@ -18,13 +20,43 @@ services:
         value: stirrup=tie
       - key: HF_HOME
         value: /tmp/hf
-      # Diego's stirrup model (1024 px) and hook classifier. Loaded per photo and freed after (concrete_evidence/lazy.py),
-      # so all three fit in the free 512 MB: peak 424 MB for one photo, 437 MB over four, against 489 MB kept loaded
-      # (Windows, 9 Dec 2026). Pinned to the commit of Hugging Face PR #3, which adds both files; once that PR is
-      # merged, MODEL_REVISION can go.
-      - key: STIRRUP_FILE
-        value: best_s1024.onnx
+      # Diego's stirrup model (1024 px) runs on the stirrup server below: on the free 512 MB plan this server can't
+      # hold Gradio (~200 MB on Linux) and run that model (~200 MB more) at once (measured in CI, 9 Dec 2026).
+      # The hook classifier stays here, loaded per photo (concrete_evidence/lazy.py). Pinned to the commit of
+      # Hugging Face PR #3, which adds both files; once that PR is merged, MODEL_REVISION can go.
+      - key: STIRRUP_URL
+        value: https://concrete-evidence-stirrups.onrender.com
       - key: HOOK_FILE
         value: hook_cls_m.onnx
       - key: MODEL_REVISION
         value: 188add6ad959879bd8ba25b1668ca5b21bcfbeb8
+      - key: ORT_THREADS         # the free plan gives a tenth of a CPU; more threads only cost memory
+        value: "1"
+      - key: ORT_OPT             # lighter graph rewrites: lower peak for the bar model and hook classifier
+        value: basic
+      - key: MALLOC_ARENA_MAX    # fewer glibc memory pools: less memory held between photos
+        value: "2"
+
+  # The stirrup server: Diego's 1024 px stirrup model alone, without Gradio (02_model_server/stirrup_server.py).
+  - type: web
+    name: concrete-evidence-stirrups
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -r 02_model_server/requirements-stirrups.txt
+    startCommand: python 02_model_server/stirrup_server.py
+    healthCheckPath: /
+    envVars:
+      - key: MODEL_REPO
+        value: iaac-maai/concrete-evidence-rebar
+      - key: STIRRUP_FILE
+        value: best_s1024.onnx
+      - key: MODEL_REVISION
+        value: 188add6ad959879bd8ba25b1668ca5b21bcfbeb8
+      - key: HF_HOME
+        value: /tmp/hf
+      - key: ORT_THREADS
+        value: "1"
+      # no ORT_OPT here: the full graph optimisation peaks lower for this model (436 vs 472 MB on Linux, CI 9 Dec)
+      - key: MALLOC_ARENA_MAX
+        value: "2"

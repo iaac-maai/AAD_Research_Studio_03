@@ -29,6 +29,21 @@ MODEL_PATH=models/best.onnx python 02_model_server/app.py   # http://127.0.0.1:7
 | `HF_TOKEN` | only if the Hugging Face repo is private: a read token, set as a secret in Render (never in a file) |
 | `CLASS_RENAME` | model class = our class: `stirrup=tie` for Diego's model |
 
+## Two free servers: all three of Diego's models in 512 MB
+
+Render's free plan gives 512 MB. On Linux, Gradio alone takes about 200 MB and one run of Diego's 1024 px stirrup
+model about 200 MB more, so one server crashed ("Ran out of memory", 9 Dec 2026). So the stirrup model runs on a
+second free server without Gradio, `stirrup_server.py`; this server calls it when `STIRRUP_URL` is set
+(`concrete_evidence/remote_seg.py`), sending the photo losslessly, so the answers are the same as a local run.
+
+| Server | Models | Peak on Linux (CI, 9 Dec) |
+|---|---|---|
+| `concrete-evidence-model` (`app.py`, Gradio) | bars 640 + hook classifier, each loaded per photo | 347 MB |
+| `concrete-evidence-stirrups` (`stirrup_server.py`) | stirrups 1024 | 436 MB |
+
+When this server wakes it wakes the stirrup server too, and the app's `/api/wake` nudges both. The stirrup server
+logs its memory after each photo (Render: Logs).
+
 ## A new model (Diego's `best.pt`)
 
 ```bash
