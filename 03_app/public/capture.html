@@ -24,6 +24,11 @@
     <p class="eyebrow"><span>Step 1 of 3 · The drawing</span><span id="progress"></span></p>
     <h1>Snap the drawing</h1>
 
+    <div id="mine-box" hidden>
+      <p class="cap-label">Your drawings</p>
+      <div class="chips" id="mine"></div>
+    </div>
+
     <label class="cap-go cap-shoot" for="drawing" id="shoot">Take a photo of the drawing</label>
     <input id="drawing" type="file" accept="image/*" capture="environment" hidden>
     <p class="cap-note" id="read-status">The column or mat detail with its bar schedule. The app reads it; you check it.</p>
@@ -47,7 +52,7 @@
       <button class="cap-go" id="start">Looks right · Step 2</button>
     </div>
 
-    <p class="cap-label">No drawing to hand? Use a saved one</p>
+    <p class="cap-label">No drawing to hand? Use an example</p>
     <div class="chips" id="preset"></div>
 
     <details class="cap-more">
@@ -56,6 +61,7 @@
       <label class="quiet cap-pick" for="pick">No camera? Pick 2–4 photos (front first)</label>
       <input id="pick" type="file" accept="image/jpeg,image/png" multiple hidden>
       <a class="quiet cap-pick" href="/check.html">One photo, with the full schedule form</a>
+      <button class="quiet cap-pick" id="forget" type="button" hidden>Forget my drawings</button>
     </details>
   </section>
 

@@ -84,6 +84,26 @@ function schedule() {
   return p;
 }
 
+// The drawings read on this phone, kept between visits (localStorage): name → { schedule, source_text, missing }.
+// They appear as buttons on step 1, so a column and a mat can each be read once and checked many times.
+const EXAMPLES = Object.keys(PRESETS);
+const MINE_KEY = "ce-drawings";
+const MINE = (() => { try { return JSON.parse(localStorage.getItem(MINE_KEY) || "{}"); } catch { return {}; } })();
+for (const [name, d] of Object.entries(MINE)) PRESETS[name] = d.schedule;
+function keepMine() { try { localStorage.setItem(MINE_KEY, JSON.stringify(MINE)); } catch { /* private mode: this visit only */ } }
+function mineName(values, kind) { // the drawing's own mark, kept apart from the examples and from each other
+  let name = String(values.element || (kind === "mat" ? "Mat" : "Column")).trim();
+  if (EXAMPLES.includes(name)) name = `${name} (drawing)`;
+  return name;
+}
+function showRead(name) {
+  const d = MINE[name];
+  $("read-src").textContent = d?.source_text ? `Read from: “${d.source_text}”` : "";
+  const miss = (d?.missing || []).filter((m) => m !== "element").map((m) => m.replace(/_mm$/, "").replace(/_/g, " "));
+  $("read-missing").hidden = !miss.length;
+  $("read-missing").textContent = miss.length ? `Not on the drawing: ${miss.join(", ")}. Check before you go on.` : "";
+}
+
 const isMat = () => PRESETS[state.preset]?.kind === "mat";
 
 function choose(name, how = "") {
@@ -93,8 +113,14 @@ function choose(name, how = "") {
 }
 
 function render() {
-  chips($("preset"), Object.keys(PRESETS).filter((k) => k !== "From the drawing"), () => (state.chosen ? state.preset : null),
-    (v) => { choose(v); $("read-src").textContent = ""; $("read-missing").hidden = true; });
+  const mine = Object.keys(MINE);
+  $("mine-box").hidden = !mine.length;
+  $("forget").hidden = !mine.length;
+  $("shoot").textContent = mine.length ? "Add another drawing" : "Take a photo of the drawing";
+  chips($("mine"), mine, () => (state.chosen ? state.preset : null),
+    (v) => { choose(v, "Your drawing"); showRead(v); });
+  chips($("preset"), EXAMPLES.filter((k) => PRESETS[k]), () => (state.chosen ? state.preset : null),
+    (v) => { choose(v, "Example"); showRead(null); });
   $("read").hidden = !state.chosen;
   $("column-only").hidden = isMat();
   chips($("zone"), ["end", "middle"], () => state.zone, (v) => { state.zone = v; },
@@ -132,14 +158,17 @@ $("drawing").onchange = async () => {
       throw new Error(e.name === "TimeoutError" ? "it took over 40 seconds" : "no connection");
     });
     const r = await res.json();
-    const col = r.columns?.[0];
-    if (!col) throw new Error(r.note || r.error || "Nothing read");
-    PRESETS["From the drawing"] = { ...TOLERANCES, ...(col.kind === "mat" ? { kind: "mat" } : {}), ...col.values };
-    choose("From the drawing", r.columns.length > 1 ? `Read from the drawing: the first of ${r.columns.length}` : "Read from the drawing");
-    $("read-src").textContent = col.source_text ? `Read from: “${col.source_text}”` : "";
-    const miss = col.missing.filter((m) => m !== "element").map((m) => m.replace(/_mm$/, "").replace(/_/g, " "));
-    $("read-missing").hidden = !miss.length;
-    $("read-missing").textContent = miss.length ? `Not on the drawing: ${miss.join(", ")}. Check before you go on.` : "";
+    if (!r.columns?.length) throw new Error(r.note || r.error || "Nothing read");
+    const names = r.columns.map((c) => { // every column or mat on the photo becomes one of "your drawings"
+      const name = mineName(c.values, c.kind);
+      const schedule = { ...TOLERANCES, ...(c.kind === "mat" ? { kind: "mat" } : {}), ...c.values };
+      MINE[name] = { schedule, source_text: c.source_text, missing: c.missing };
+      PRESETS[name] = schedule;
+      return name;
+    });
+    keepMine();
+    choose(names[0], names.length > 1 ? `Read from the drawing: ${names.length} found, showing ${names[0]}` : "Read from the drawing");
+    showRead(names[0]);
     $("read-status").textContent = r.note || "";
     say("Drawing read. Check the numbers.");
   } catch (err) {
@@ -430,6 +459,12 @@ $("pick").onchange = async () => {
   }
   $("pick").value = "";
   finish();
+};
+$("forget").onclick = () => {
+  for (const name of Object.keys(MINE)) { delete MINE[name]; delete PRESETS[name]; }
+  keepMine();
+  if (!PRESETS[state.preset]) Object.assign(state, { chosen: false, preset: EXAMPLES[0] });
+  render();
 };
 $("take").onclick = () => take();
 $("skip").onclick = () => { state.step++; nextStep(); };
