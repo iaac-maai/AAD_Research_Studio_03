@@ -27,12 +27,13 @@ const PRESETS = {
   },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
+const READ_SIDE = 1280, READ_WAIT_MS = 40000; // the drawing photo: size sent, and how long the page waits
 const TOLERANCES = { spacing_tol_mm: 25, diameter_tol_mm: 5, hook_tail_factor: 10 };
 const MAT_STEPS = [
   { view: "front", say: "Hold the phone above the mat, looking straight down. Fit the whole mat in the picture, then hold still." },
 ];
 const COLUMN_STEPS = [
-  { view: "front", say: "Stand in front of the face. Fit the whole cage in the picture, then hold still." },
+  { view: "front", say: "Stand in front of the cage. Fit the whole cage in the picture, then hold still." },
   { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
   { view: "side2", say: "Now walk round to the other side of the front. Hold still." },
   { view: "corner", say: "Go close to one corner, where the tie hooks are. Hold still." },
@@ -96,7 +97,6 @@ function render() {
     (v) => { choose(v); $("read-src").textContent = ""; $("read-missing").hidden = true; });
   $("read").hidden = !state.chosen;
   $("column-only").hidden = isMat();
-  chips($("face"), ["A", "B", "C", "D"], () => state.face, (v) => { state.face = v; });
   chips($("zone"), ["end", "middle"], () => state.zone, (v) => { state.zone = v; },
     (v) => (v === "end" ? "End zone" : "Middle"));
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
@@ -107,7 +107,7 @@ function render() {
   const mm = (x) => (x ? `${x} mm` : "?");
   $("sum").textContent = isMat()
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
-    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} per face` +
+    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} on each side` +
       (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm[state.zone]} mm (${state.zone} zone)` : "") +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
@@ -118,16 +118,20 @@ $("drawing").onchange = async () => {
   const f = $("drawing").files[0];
   $("drawing").value = "";
   if (!f) return;
-  $("read-status").textContent = "Reading the drawing… about 10 seconds.";
+  $("read-status").textContent = "Reading the drawing… up to half a minute.";
   $("shoot").textContent = "Reading…";
   try {
-    const bmp = await createImageBitmap(f); // a phone photo is large: send it at 2000 px, enough to read the text
-    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const bmp = await createImageBitmap(f); // a phone photo is large: 1280 px still reads the text, and is much faster
+    const k = Math.min(1, READ_SIDE / Math.max(bmp.width, bmp.height));
     const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     const form = new FormData();
     form.append("drawing", await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), "drawing.jpg");
-    const r = await (await fetch("/api/schedule-from-drawing", { method: "POST", body: form })).json();
+    const res = await fetch("/api/schedule-from-drawing", { method: "POST", body: form,
+      signal: AbortSignal.timeout(READ_WAIT_MS) }).catch((e) => {
+      throw new Error(e.name === "TimeoutError" ? "it took over 40 seconds" : "no connection");
+    });
+    const r = await res.json();
     const col = r.columns?.[0];
     if (!col) throw new Error(r.note || r.error || "Nothing read");
     PRESETS["From the drawing"] = { ...TOLERANCES, ...(col.kind === "mat" ? { kind: "mat" } : {}), ...col.values };
@@ -430,7 +434,6 @@ $("pick").onchange = async () => {
 $("take").onclick = () => take();
 $("skip").onclick = () => { state.step++; nextStep(); };
 $("again").onclick = () => {
-  if (!isMat()) state.face = { A: "B", B: "C", C: "D", D: "A" }[state.face];
   render(); show("setup");
 };
 render();
