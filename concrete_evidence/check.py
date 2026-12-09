@@ -428,7 +428,9 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
         pairs = frozenset(tuple(i["track_ids"]) for i in laps)
         items += check_count(bars, s, pairs) + check_diameter(bars, s, mm, source) + check_spacing(bars, s, mm, pairs)
         if s.get("kind") != "mat":  # a slab or footing mat has no ties and no tie hooks: those rules are for cages
-            items += check_ties(dets, bars, s, mm, limits, zone) + check_hooks(dets, s, mm, limits)
+            if s.get("tie_spacing_mm"):  # ties are checked only when the schedule asks for them
+                items += check_ties(dets, bars, s, mm, limits, zone)
+            items += check_hooks(dets, s, mm, limits)
         items += laps
     items = [too_close(i, s, source) for i in items]
     faults = [i for i in items if i["status"] == "fail"]
