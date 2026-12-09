@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: "/",
+      Location: "/capture", // straight to the 3 steps: drawing, cage, result
       // HttpOnly: page scripts can't read it; SameSite=Strict: other sites can't send it; 7 days
       "Set-Cookie": `auth=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800${secure}`,
     },

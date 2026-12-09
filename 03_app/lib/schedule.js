@@ -2,7 +2,7 @@
 // validateSchedule checks a schedule against it with the few JSON Schema keywords that file uses
 // (type, required, properties, items, minItems, maxItems, minimum, maximum, enum), so no library is needed.
 
-import SCHEMA from "../../live/schedule.schema.json";
+import SCHEMA from "../../live/schedule.schema.json" with { type: "json" };
 
 export { SCHEMA };
 
@@ -49,4 +49,13 @@ function check(v, s, where, problems) {
       if (v[key] !== undefined && v[key] !== null) check(v[key], sub, where === "the schedule" ? key : `${where}.${key}`, problems);
     }
   }
+}
+
+// Does one value fit its field in the schema? (the drawing reader keeps only values that do)
+export function fieldOk(key, value) {
+  const sub = SCHEMA.properties?.[key];
+  if (!sub || value === undefined || value === null) return false;
+  const problems = [];
+  check(value, sub, key, problems);
+  return problems.length === 0;
 }

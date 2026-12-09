@@ -35,3 +35,14 @@ def test_counts_and_angles_are_not_lengths():
     assert too_close(item("hook_angle", 90, 135), S, "diameter")["status"] == "fail"
     passed = {**item("spacing", 111, 111), "status": "pass"}
     assert too_close(passed, S, "diameter") is passed
+
+
+def test_a_mat_has_no_tie_or_hook_rules():
+    from concrete_evidence.check import run
+    hook = {"class": "hook_90", "track_id": 9, "length_px": 40}
+    bar = {"class": "bar", "track_id": 1, "width_px": 10}
+    capture = {"mm_per_px": 1.0, "detections": [bar, hook]}
+    mat = run(capture, {"kind": "mat", "bar_diameter_mm": 6, "bar_spacing_mm": 145})
+    assert not any(c["check"].startswith("hook") for c in mat["checks"])
+    cage = run(capture, {"bar_diameter_mm": 6})
+    assert any(c["check"] == "hook_angle" for c in cage["checks"])
