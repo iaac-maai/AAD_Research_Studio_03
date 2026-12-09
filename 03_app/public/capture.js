@@ -56,8 +56,13 @@ function chips(el, values, get, set, label = (v) => v, extra) {
   }
 }
 
+// Bar sizes we have measured over the ribs with a caliper (mm). The scale from the bar width uses this, the
+// Eurocode limits keep the nominal size. Ø6 of the mock-up: 6.5 mm (Diego, 9 Dec 2026).
+const OUTER_MM = { 6: 6.5 };
+
 function schedule() {
   const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar, bar_count: state.count };
+  if (OUTER_MM[state.bar]) p.bar_outer_mm = OUTER_MM[state.bar]; // the width the photo shows: over the ribs
   if (HAND && state.preset === (HAND.schedule.element || "This column") && p.bar_spacing_mm
       && state.bar === HAND.schedule.bar_diameter_mm && state.count === HAND.schedule.bar_count) return p; // as drawn
   if (!p.column_mm) return p;
