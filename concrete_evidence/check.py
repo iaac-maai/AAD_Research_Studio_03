@@ -42,6 +42,7 @@ DEFAULTS = {
     "lap_parallel_deg": 10.0, # two bars this close to parallel, side by side, may be a lap
 }
 BAR, TIE = "bar", "tie"
+MIN_EDGE_READINGS = 3  # bars with a width read from the photo's edges before the scale trusts them over the masks
 ZONES = ("end", "middle")
 
 
@@ -61,9 +62,13 @@ def scale(capture: dict, schedule: dict) -> tuple[float | None, str]:
     """mm per pixel and where it came from: 'markers', 'diameter' or 'none'."""
     if capture.get("mm_per_px"):
         return float(capture["mm_per_px"]), "markers"
-    # across the axis when the outline has one (the width the page shows), else the box's short side
-    widths = [d.get("thickness_px") or d["width_px"] for d in capture.get("detections", [])
-              if d.get("class") == BAR and (d.get("thickness_px") or d.get("width_px"))]
+    bars = [d for d in capture.get("detections", []) if d.get("class") == BAR]
+    # best: the steel's own edges in the photo (steel_width.py); the mask comes out ~1.5-2x wider than thin steel
+    steel = [d["steel_width_px"] for d in bars if d.get("steel_width_px")]
+    if len(steel) >= MIN_EDGE_READINGS:
+        return float(schedule["bar_diameter_mm"]) / median(steel), "diameter"
+    # else across the axis when the outline has one, else the box's short side
+    widths = [d.get("thickness_px") or d["width_px"] for d in bars if d.get("thickness_px") or d.get("width_px")]
     if widths:
         return float(schedule["bar_diameter_mm"]) / median(widths), "diameter"
     return None, "none"
