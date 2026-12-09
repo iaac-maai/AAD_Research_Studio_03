@@ -90,6 +90,13 @@ export async function onRequestPost({ request, env }) {
     return { view: f.view, heading: f.heading, dhash: f.dhash, sharpness: f.sharpness, counts, retake };
   });
   const integ = integrity(views, earlier);
+  // The bar size is the ruler without markers: it comes from the drawing, not from the person holding the phone
+  const drawn = Number(form.get("drawn_bar"));
+  if (drawn && Number(schedule.bar_diameter_mm) !== drawn) {
+    integ.flags.unshift(`the bar size was changed from the drawing (Ø${drawn} → Ø${schedule.bar_diameter_mm}): ` +
+      "every length is scaled from the size chosen");
+    integ.ok = false;
+  }
   if (frames.some((f) => f.uploaded)) {
     integ.flags.unshift("the views were picked from the phone's gallery, not taken live in the app");
     integ.ok = false;
@@ -98,7 +105,8 @@ export async function onRequestPost({ request, env }) {
   const front = results[frontIndex];
   const check = front.check || {};
   const routed = route(front, results.filter((_, i) => i !== frontIndex));
-  const engineer = [...integ.flags, ...routed.unsure.map((u) => `not sure: ${u.detail} (${u.why})`)];
+  const engineer = [...integ.flags, ...routed.unsure.map((u) => `not sure: ${u.detail} (${u.why})`),
+    ...(check.checks || []).filter((c) => c.near_limit).map((c) => c.detail)];
   const merged = { light: light(check, retake, engineer, routed), actions: actions(check, 3, routed), retake,
     integrity: { ...integ, flags: engineer }, routing: routed, views,
     timing: { ms: Date.now() - startedAt, model: front.model?.weights || null } };

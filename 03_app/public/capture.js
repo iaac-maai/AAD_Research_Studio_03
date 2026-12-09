@@ -270,6 +270,7 @@ async function finish() {
   state.frames.forEach((f, i) => form.append(`frame${i}`, f.blob, `${f.view}.jpg`));
   form.append("meta", JSON.stringify(state.frames.map(({ blob, ...m }) => m)));
   form.append("schedule", JSON.stringify(schedule()));
+  form.append("drawn_bar", String(PRESETS[state.preset].bar_diameter_mm || "")); // the ruler, as drawn
   form.append("zone", state.zone);
   form.append("face", state.face);
   if (HAND?.project) { form.append("project", HAND.project); form.append("column", HAND.column || ""); }
