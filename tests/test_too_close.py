@@ -46,3 +46,18 @@ def test_a_mat_has_no_tie_or_hook_rules():
     assert not any(c["check"].startswith("hook") for c in mat["checks"])
     cage = run(capture, {"bar_diameter_mm": 6})
     assert any(c["check"] == "hook_angle" for c in cage["checks"])
+
+
+def test_no_tie_rules_when_the_schedule_has_no_tie_spacing(monkeypatch):
+    """The 3-step app checks the main bars only: without tie spacing, no tie item at all (hooks still checked)."""
+    from concrete_evidence import check
+    monkeypatch.setattr(check, "scale", lambda capture, s: (1.0, "markers"))  # measurable, so tie rules could run
+    run = check.run
+    schedule = {"element": "MC1", "column_mm": [300, 300], "cover_mm": 30, "bar_diameter_mm": 6, "bar_count": 3,
+                "bar_spacing_mm": 111, "hook_angle": 135, "ductility": "DCM"}
+    capture = {"detections": [], "image_size": [1000, 1000]}
+    names = {i["check"] for i in run(capture, schedule)["checks"]}
+    assert "tie_spacing" not in names and "hooks" in names
+    with_ties = {**schedule, "tie_spacing_mm": {"end": 45, "middle": 90}}
+    assert "tie_spacing" in {i["check"] for i in run(capture, with_ties)["checks"]}
+    assert not any("ties every" in i["detail"] for i in run(capture, schedule)["checks"])

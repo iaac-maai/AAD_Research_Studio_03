@@ -36,7 +36,7 @@ const COLUMN_STEPS = [
   { view: "front", say: "Stand in front of the cage. Fit the whole cage in the picture, then hold still." },
   { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
   { view: "side2", say: "Now walk round to the other side of the front. Hold still." },
-  { view: "corner", say: "Go close to one corner, where the tie hooks are. Hold still." },
+  { view: "corner", say: "Go close to one corner, where the bars bend. Hold still." },
 ];
 let STEPS = COLUMN_STEPS;
 
@@ -86,7 +86,15 @@ function chips(el, values, get, set, label = (v) => v, extra) {
 // Eurocode limits keep the nominal size. Ø6 of the mock-up: 6.5 mm (Diego, 9 Dec 2026).
 const OUTER_MM = { 6: 6.5 };
 
+// What is checked: the main bars only. The tie size helps place the bars, then ties leave the schedule entirely.
 function schedule() {
+  const p = placed();
+  delete p.tie_spacing_mm;
+  delete p.tie_diameter_mm;
+  return p;
+}
+
+function placed() {
   const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar };
   if (OUTER_MM[state.bar]) p.bar_outer_mm = OUTER_MM[state.bar]; // the width the photo shows: over the ribs
   if (p.kind === "mat") return p; // a mat: size, spacing and bars each way as drawn
@@ -149,7 +157,6 @@ function render() {
   $("sum").textContent = isMat()
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
     : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} on each side` +
-      (s.tie_spacing_mm ? ` · ties Ø${s.tie_diameter_mm || "?"} every ${s.tie_spacing_mm.end} mm at the ends, ${s.tie_spacing_mm.middle} mm in the middle` : "") +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
 }
