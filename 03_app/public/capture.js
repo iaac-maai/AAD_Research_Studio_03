@@ -16,8 +16,8 @@ const PRESETS = {
     bar_diameter_mm: 6, bar_count: 3, tie_diameter_mm: 6, tie_spacing_mm: { end: 45, middle: 90 },
     spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
   },
-  "Mat mock-up": { // the bottom mat: bars both ways, no ties or hooks (update to the model being built)
-    element: "Mat (mock-up)", kind: "mat", bar_diameter_mm: 6, bar_spacing_mm: 145, bar_count: 5,
+  "Mat mock-up": { // slab mat MS1 of the mock-up drawing (sheet 1, rev E): 5 Ø6 @ 150 each way, no ties or hooks
+    element: "Mat (mock-up)", kind: "mat", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5,
     spacing_tol_mm: 25, diameter_tol_mm: 5,
   },
   "Column 400": {
