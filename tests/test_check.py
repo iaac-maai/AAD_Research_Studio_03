@@ -106,14 +106,17 @@ def test_one_shifted_bar_gives_one_fix():
     sched = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 3, "bar_spacing_mm": 88, "spacing_tol_mm": 10}
     r = run(capture([bar(0, 100), bar(1, 223), bar(2, 276)]), sched, face="C")  # middle bar 35 mm off
     assert len([c for c in r["checks"] if c["check"] == "spacing"]) == 2
-    assert r["fixes"] == ["Move bar 1 35 mm towards bar 0 (gaps 123 and 53 mm, should be 88 mm)."]
+    assert r["fixes"] == ["Move the 2nd bar from the left of the photo 35 mm to the left, then check with a tape "
+                          "(gaps 123 and 53 mm, should be 88 mm)."]
+    assert r["fix_ids"] == [[1]]  # the photo marker goes on that bar
 
 
 def test_a_missing_bar_is_not_read_as_shifted():
     from concrete_evidence.check import run
     sched = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 4, "bar_spacing_mm": 100, "spacing_tol_mm": 10}
     r = run(capture([bar(0, 100), bar(1, 200), bar(2, 400)]), sched)  # 200 mm gap: bar missing
-    assert "Add a bar between bars 1 and 2 (gap 200 mm, should be 100 mm)." in r["fixes"]
+    assert ("Add a bar between the 2nd and 3rd bar from the left of the photo "
+            "(the gap is 200 mm, the drawing has 100 mm)." in r["fixes"])
 
 
 def test_small_bar_deviations_are_not_faults():
@@ -122,7 +125,8 @@ def test_small_bar_deviations_are_not_faults():
     r = run(capture([bar(0, 100), bar(1, 215), bar(2, 300)]), sched)  # middle bar 15 mm off: camera noise level
     assert r["faults"] == 0
     r = run(capture([bar(0, 100), bar(1, 240), bar(2, 300)]), sched)  # 40 mm off: clearly out of place
-    assert r["fixes"] == ["Move bar 1 40 mm towards bar 0 (gaps 140 and 60 mm, should be 100 mm)."]
+    assert r["fixes"] == ["Move the 2nd bar from the left of the photo 40 mm to the left, then check with a tape "
+                          "(gaps 140 and 60 mm, should be 100 mm)."]
 
 
 def test_example_schedules_only_use_fields_the_schema_knows():
@@ -140,3 +144,81 @@ def test_scale_uses_the_outer_diameter_over_the_ribs_when_given():
     assert source == "diameter"
     assert nominal == 6 / 20 and ribs == 6.5 / 20
     assert outer_diameter({"bar_diameter_mm": 12}) == 12.0
+
+
+def test_a_mat_counts_top_and_bottom_mesh_bars_as_one_position():
+    """Two meshes: each top bar lies 15-20 mm beside a bottom bar. A pair is one position, not an extra bar."""
+    from concrete_evidence.check import run
+    sched = {"element": "MS1", "kind": "mat", "bar_diameter_mm": 6, "bar_count": 5, "bar_spacing_mm": 150}
+    xs = [100, 250, 400, 550, 700]
+    bars = [bar(i, x, width=6) for i, x in enumerate(xs)] + [bar(10 + i, x + 18, width=6) for i, x in enumerate(xs)]
+    r = run(capture(bars), sched)
+    assert r["faults"] == 0, r["fixes"]
+    assert not [c for c in r["checks"] if c["check"] == "lap_length"]  # meshes cross, they don't lap
+
+
+def test_a_column_still_counts_bars_close_together():
+    """Only a mat merges close bars: in a column two bars 18 mm apart are two bars."""
+    from concrete_evidence.check import run
+    sched = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 3, "bar_spacing_mm": 100}
+    r = run(capture([bar(0, 100), bar(1, 118), bar(2, 200), bar(3, 300)]), sched)
+    assert any(c["check"] == "bar_count" and c["status"] == "fail" for c in r["checks"])
+
+
+def test_a_gap_off_on_its_own_says_how_far_to_move():
+    from concrete_evidence.fixes import instructions
+    item = {"check": "spacing", "status": "fail", "measured": 120.0, "expected": 150, "track_ids": [4, 7],
+            "between": [2, 3], "side": "left"}
+    assert instructions({"checks": [item]}) == [
+        "Move the 2nd and 3rd bar from the left of the photo 30 mm further apart, then check with a tape "
+        "(now 120 mm, should be 150 mm)."]
+
+
+def test_a_reading_too_close_to_call_asks_for_a_tape():
+    from concrete_evidence.fixes import instructions
+    item = {"check": "spacing", "status": "unknown", "near_limit": True, "measured": 128.0, "expected": 150,
+            "track_ids": [4, 7], "between": [2, 3], "side": "top"}
+    assert instructions({"checks": [item]}) == [
+        "Measure between the 2nd and 3rd bar from the top of the photo with a tape: it should be 150 mm "
+        "(the photo reads about 128 mm)."]
+
+
+def _tilted_piece(tid, x, y0, length, tilt_deg=4.0, width=8, mm_per_px=1.0):
+    """A piece of a near-vertical bar: the bar starts at (x, 0) and leans tilt_deg; this piece spans y0..y0+length."""
+    import math
+    dx = math.tan(math.radians(tilt_deg))
+    x0, x1 = x + dx * y0, x + dx * (y0 + length)
+    p = [[x0 - width / 2, y0], [x0 + width / 2, y0], [x1 + width / 2, y0 + length], [x1 - width / 2, y0 + length]]
+    xs, ys = [q[0] for q in p], [q[1] for q in p]
+    return record(tid, "bar", 0.6, (min(xs), min(ys), max(xs), max(ys)), mm_per_px, p)
+
+
+def test_pieces_of_one_bar_are_one_position_even_in_a_tilted_photo():
+    # 5 bars at 150 mm, the photo leans 4 degrees; bars 2 and 4 came back in three pieces each (thin Ø6 bars).
+    # Placing pieces by their own centre read gaps of ~120-180 mm and extra bars; by their axis, all gaps are 150.
+    dets = []
+    for k, x in enumerate([100, 250, 400, 550, 700]):
+        if k in (1, 3):
+            dets += [_tilted_piece(10 * k + j, x, y0, 300) for j, y0 in enumerate((0, 420, 840))]
+        else:
+            dets.append(_tilted_piece(10 * k, x, 0, 1150))
+    sched = {**SCHEDULE, "bar_count": 5, "bar_diameter_mm": 8, "diameter_tol_mm": 4}
+    r = run(capture(dets), sched)
+    assert statuses(r, "bar_count") == ["pass"]
+    assert statuses(r, "spacing") == ["pass"]
+
+
+def test_mat_double_mesh_joins_only_close_bars():
+    # A mat at 75 mm: the top and bottom bar of one position lie 18 mm apart, so they are one position;
+    # the cap (0.3 x 75 = 22.5 mm) keeps the real 75 mm gaps apart, which a plain 40 mm rule would still do,
+    # but at 75 mm spacing a 30 mm offset bar must not be swallowed.
+    xs = [100, 118, 175, 193, 250, 268]
+    dets = [bar(i, x, width=8) for i, x in enumerate(xs)]
+    sched = {**SCHEDULE, "kind": "mat", "bar_count": 3, "bar_spacing_mm": 75, "bar_diameter_mm": 8,
+             "diameter_tol_mm": 4, "double_mm": 40}
+    r = run(capture(dets), sched)
+    assert statuses(r, "bar_count") == ["pass"]
+    assert statuses(r, "spacing") == ["pass"]
+    moved = [bar(i, x, width=8) for i, x in enumerate([100, 118, 205, 250, 268])]  # a bar 30 mm off its place
+    r2 = run(capture(moved), sched)
+    assert "fail" in statuses(r2, "spacing")

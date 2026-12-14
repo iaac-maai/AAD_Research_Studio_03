@@ -39,6 +39,8 @@ DEFAULTS = {
     "hook_tail_factor": 10,   # tail at least this many bar diameters; check your code (EC2 / EC8 / local)
     "parallel_deg": 20.0,     # bars within this angle of the main direction count as one layer
     "bend_tol_deg": 20.0,     # a measured bend this far off the scheduled hook angle is a fault to confirm
+    "double_mm": 40.0,        # mats: parallel bars closer than this are one position (top mesh beside bottom)
+    "same_bar_mm": 15.0,      # pieces of one bar whose axes cross the reference this close are one bar
     "lap_parallel_deg": 10.0, # two bars this close to parallel, side by side, may be a lap
 }
 BAR, TIE = "bar", "tie"
@@ -131,13 +133,14 @@ def _one_per_position(bars, laps):
     return list(best.values())
 
 
-def check_count(bars, s, laps=frozenset()):
+def check_count(bars, s, laps=frozenset(), mm=None):
     """Bars in the main direction (bars running across, e.g. the other way of a slab mat, aren't counted).
     Two bars lapped side by side stand in one bar position, so each lap counts once."""
     n_exp = s.get("bar_count")
     if not n_exp:
         return []
-    n = len(_one_per_position(_layer(bars, s), laps))
+    where = positions(bars, s, mm, laps) if mm else None  # a mat's doubled bars count once
+    n = len(where["list"]) if where else len(_one_per_position(_layer(bars, s), laps))
     if n == n_exp:
         return [_item("bar_count", "pass", f"{n} bars, as scheduled", n, n_exp)]
     word = "missing" if n < n_exp else "extra"
@@ -159,21 +162,67 @@ def check_diameter(bars, s, mm, source):
     return out or [_item("bar_size", "pass", f"all bars within {tol:g} mm of {d:g} mm")]
 
 
+def _across(layer, main, mm):
+    """Each bar's place across the layer in mm, as (mm, id), and the side the count starts from.
+    A bar is placed where its own fitted axis crosses one reference line: the line through the centre of all
+    the bars, running along the main direction's normal. Pieces of one bar (a thin bar the model found in 2-3
+    parts) lie on one line, so they cross the reference at the same point and land on one place; a slightly
+    tilted photo doesn't move them apart either. Projecting each piece's own centre (the old way) put the
+    pieces of one bar at different places, which read as false gaps."""
+    nx, ny = -np.sin(np.radians(main)), np.cos(np.radians(main))
+    if nx < -1e-9 or (abs(nx) <= 1e-9 and ny < 0):  # read left to right (top to bottom for flat bars)
+        nx, ny = -nx, -ny
+    ux, uy = ny, -nx  # along the main direction
+    cx = float(np.mean([b["axis_centre_px"][0] for b in layer]))
+    cy = float(np.mean([b["axis_centre_px"][1] for b in layer]))
+    out = []
+    for b in layer:
+        px, py = b["axis_centre_px"]
+        dx, dy = np.cos(np.radians(b["angle_deg"])), np.sin(np.radians(b["angle_deg"]))
+        along = dx * ux + dy * uy  # never near 0: the bar is within parallel_deg of the main direction
+        t = -((px - cx) * ux + (py - cy) * uy) / along if abs(along) > 1e-6 else 0.0
+        qx, qy = px + t * dx, py + t * dy  # where this bar's axis crosses the reference line
+        out.append((((qx - cx) * nx + (qy - cy) * ny) * mm, b["track_id"]))
+    return sorted(out), ("left" if abs(nx) >= abs(ny) else "top")
+
+
 def gaps(bars, s, mm, laps=frozenset()) -> list[tuple[float, object, object]] | None:
-    """Every gap in mm between neighbouring bars across the main layer, as (gap, id, id), left to right.
-    None when the bars have no outlines (no direction to measure across). `laps` as in check_spacing."""
+    """Every gap in mm between neighbouring bar positions across the main layer, as (gap, id, id), left to
+    right. None when the bars have no outlines (no direction to measure across). `laps` as in check_spacing."""
+    where = positions(bars, s, mm, laps)
+    if where is None:
+        return None
+    pos = [(p["mm"], p["ids"][0]) for p in where["list"]]
+    return [(round(float(p1 - p0), 1), t0, t1) for (p0, t0), (p1, t1) in zip(pos, pos[1:], strict=False)]
+
+
+def positions(bars, s, mm, laps=frozenset()) -> dict | None:
+    """The main layer's bar positions across, as a worker counts them: {"side": "left" or "top", "list":
+    [{"n": 1, "mm": ..., "ids": [...]}, ...]}, numbered from the left (from the top for flat bars).
+    Pieces of one bar are one position (see _across). On a mat, bars closer than double_mm are one position too:
+    the top mesh lies beside the bottom one (capped at 0.3 x the bar spacing, so a tight mesh keeps its bars).
+    None when the bars have no outlines."""
     angles = [b["angle_deg"] for b in bars if b.get("angle_deg") is not None]
     if len(angles) < 2:
         return None
     main = _main_angle(angles)
     layer = _one_per_position([b for b in bars if b.get("angle_deg") is not None
                                and _angle_gap(b["angle_deg"], main) <= s["parallel_deg"]], laps)
-    # distance across the bars: project each bar's centre onto the direction normal to them
-    nx, ny = -np.sin(np.radians(main)), np.cos(np.radians(main))
-    if nx < -1e-9 or (abs(nx) <= 1e-9 and ny < 0):  # read left to right (top to bottom for flat bars)
-        nx, ny = -nx, -ny
-    pos = sorted(((b["axis_centre_px"][0] * nx + b["axis_centre_px"][1] * ny) * mm, b["track_id"]) for b in layer)
-    return [(round(float(p1 - p0), 1), t0, t1) for (p0, t0), (p1, t1) in zip(pos, pos[1:], strict=False)]
+    pos, side = _across(layer, main, mm)
+    merge = float(s.get("same_bar_mm") or 0)
+    if s.get("kind") == "mat":
+        double = float(s.get("double_mm") or 0)
+        if s.get("bar_spacing_mm"):
+            double = min(double, 0.3 * float(s["bar_spacing_mm"]))
+        merge = max(merge, double)
+    groups: list[list] = []
+    for p, t in pos:
+        if groups and p - groups[-1][-1][0] <= merge:
+            groups[-1].append((p, t))
+        else:
+            groups.append([(p, t)])
+    return {"side": side, "list": [{"n": k, "mm": float(np.mean([p for p, _ in g])), "ids": [t for _, t in g]}
+                                   for k, g in enumerate(groups, 1)]}
 
 
 def check_spacing(bars, s, mm, laps=frozenset()):
@@ -182,18 +231,20 @@ def check_spacing(bars, s, mm, laps=frozenset()):
     sp = s.get("bar_spacing_mm")
     if not sp or len(bars) < 2:
         return []
-    found = gaps(bars, s, mm, laps)
-    if found is None:
+    where = positions(bars, s, mm, laps)
+    if where is None:
         return [_item("spacing", "unknown", "no mask outlines in this capture, so spacing can't be measured")]
+    found = [(round(b["mm"] - a["mm"], 1), a, b) for a, b in zip(where["list"], where["list"][1:], strict=False)]
     tol, out = float(s["spacing_tol_mm"]), []
-    for gap, t0, t1 in found:
+    for gap, a, b in found:
         if abs(gap - sp) <= tol:
             continue
         if gap > 1.5 * sp:
             detail = f"gap of {gap} mm: a bar is probably missing or shifted here"
         else:
             detail = f"gap of {gap} mm, scheduled {sp:g} ± {tol:g} mm"
-        out.append(_item("spacing", "fail", detail, gap, sp, sorted((t0, t1), key=str)))
+        out.append({**_item("spacing", "fail", detail, gap, sp, (a["ids"][0], b["ids"][0])),
+                    "between": [a["n"], b["n"]], "side": where["side"]})
     return out or [_item("spacing", "pass", f"{len(found)} gaps, all {sp:g} ± {tol:g} mm")]
 
 
@@ -288,6 +339,19 @@ def check_ties(dets, bars, s, mm, limits, zone):
     return out or [_item("tie_spacing", "pass", f"{len(pos) - 1} tie gap(s), all within {limit:g} mm ({zone} zone)")]
 
 
+def _where(d, dets) -> str:
+    """Where a detection sits in the photo, in a worker's words: "top left", "bottom", "centre"."""
+    pts = [x["centre_px"] for x in dets if x.get("centre_px")]
+    if not d.get("centre_px") or len(pts) < 2:
+        return ""
+    (x0, y0), (x1, y1) = np.min(pts, axis=0), np.max(pts, axis=0)
+    fx = (d["centre_px"][0] - x0) / max(x1 - x0, 1)
+    fy = (d["centre_px"][1] - y0) / max(y1 - y0, 1)
+    v = "top" if fy < 1 / 3 else "bottom" if fy > 2 / 3 else ""
+    h = "left" if fx < 1 / 3 else "right" if fx > 2 / 3 else ""
+    return f"{v} {h}".strip() or "centre"
+
+
 def check_hooks(dets, s, mm, limits=None):
     """Hook angle and tail. The model names the hook (hook_90 / hook_135); the axis polyline measures the bend
     and the tail (axis.py). Without an axis the tail falls back to the outline length, an upper estimate."""
@@ -306,18 +370,18 @@ def check_hooks(dets, s, mm, limits=None):
         seen = f" (measured bend about {bend:.0f} degrees in the photo)" if bend is not None else ""
         if angle != want:
             out.append(_item("hook_angle", "fail", f"{angle} degree hook, scheduled {want}{seen}", angle, want,
-                             [h["track_id"]]))
+                             [h["track_id"]]) | {"where": _where(h, dets)})
         elif bend is not None and abs(bend - want) > tol:
             out.append(_item("hook_angle", "fail",
                              f"hook bent about {bend:.0f} degrees in the photo, scheduled {want} ± {tol:g}: "
                              "check it square-on, a slanted view changes the angle", round(bend), want,
-                             [h["track_id"]]))
+                             [h["track_id"]]) | {"where": _where(h, dets)})
         t_px = axis.tail_px(h) if h.get("segments_px") else h.get("length_px")
         if t_px:
             tail = round(t_px * mm, 1)
             if tail < tail_min:
                 out.append(_item("hook_tail", "fail", f"hook tail about {tail} mm, needs at least {tail_min:g} mm",
-                                 tail, tail_min, [h["track_id"]]))
+                                 tail, tail_min, [h["track_id"]]) | {"where": _where(h, dets)})
     if out:
         return out
     if any(h.get("length_px") or h.get("segments_px") for h in hooks):
@@ -424,21 +488,30 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
     if mm is None:
         items += [_item("scale", "unknown", "no markers and no bar outlines: nothing can be measured")]
     else:
-        laps = check_laps(bars, s, mm)
+        laps = check_laps(bars, s, mm) if s.get("kind") != "mat" else []  # a mat's meshes cross, they don't lap
         pairs = frozenset(tuple(i["track_ids"]) for i in laps)
-        items += check_count(bars, s, pairs) + check_diameter(bars, s, mm, source) + check_spacing(bars, s, mm, pairs)
+        items += (check_count(bars, s, pairs, mm) + check_diameter(bars, s, mm, source)
+                  + check_spacing(bars, s, mm, pairs))
         if s.get("kind") != "mat":  # a slab or footing mat has no ties and no tie hooks: those rules are for cages
             if s.get("tie_spacing_mm"):  # ties are checked only when the schedule asks for them
                 items += check_ties(dets, bars, s, mm, limits, zone)
             items += check_hooks(dets, s, mm, limits)
         items += laps
     items = [too_close(i, s, source) for i in items]
+    where = positions(bars, s, mm, pairs) if mm is not None else None
+    if where:  # every bar a check names, as the worker counts it: "the 3rd bar from the left"
+        number = {t: p["n"] for p in where["list"] for t in p["ids"]}
+        for i in items:
+            if "between" not in i and any(t in number for t in i["track_ids"]):
+                i["places"] = [number[t] for t in i["track_ids"] if t in number]
+                i["side"] = where["side"]
     faults = [i for i in items if i["status"] == "fail"]
     result = {"element": s.get("element", ""), "face": face, "zone": zone, "place": place,
               "scale": {"mm_per_px": mm and round(mm, 4), "source": source},
               "code": limits, "faults": len(faults), "checks": items,
               "review": {"status": "pending", "by": None, "note": "a person confirms or rejects each fault on site"}}
-    result["fixes"] = instructions(result)
+    fix = instructions(result, with_ids=True)
+    result["fixes"], result["fix_ids"] = [t for t, _ in fix], [ids for _, ids in fix]
     return result
 
 
