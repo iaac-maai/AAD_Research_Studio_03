@@ -375,6 +375,9 @@ def check_hooks(dets, s, mm, limits=None):
     if not hooks:
         return [_item("hooks", "unknown", "no hooks seen in this frame")]
     want, tol = int(s["hook_angle"]), float(s["bend_tol_deg"])
+    # with several stirrups in view, name each hook by its stirrup, counted from the top of the photo
+    ranked = sorted((h for h in hooks if h.get("centre_px")), key=lambda h: h["centre_px"][1])
+    nth = {id(h): k for k, h in enumerate(ranked, 1)} if len(ranked) > 1 else {}
     by_angle = (limits or {}).get("hook_tail_min_by_angle_mm")  # Eurocode 2 only: the tail depends on the bend
     out = []
     for h in hooks:
@@ -386,18 +389,19 @@ def check_hooks(dets, s, mm, limits=None):
         seen = f" (measured bend about {bend:.0f} degrees in the photo)" if bend is not None else ""
         if angle != want:
             out.append(_item("hook_angle", "fail", f"{angle} degree hook, scheduled {want}{seen}", angle, want,
-                             [h["track_id"]]) | {"where": _where(h, dets)})
+                             [h["track_id"]]) | {"where": _where(h, dets), "stirrup": nth.get(id(h))})
         elif bend is not None and abs(bend - want) > tol:
             out.append(_item("hook_angle", "fail",
                              f"hook bent about {bend:.0f} degrees in the photo, scheduled {want} ± {tol:g}: "
                              "check it square-on, a slanted view changes the angle", round(bend), want,
-                             [h["track_id"]]) | {"where": _where(h, dets)})
+                             [h["track_id"]]) | {"where": _where(h, dets), "stirrup": nth.get(id(h))})
         t_px = axis.tail_px(h) if h.get("segments_px") else h.get("length_px")
         if t_px:
             tail = round(t_px * mm, 1)
             if tail < tail_min:
                 out.append(_item("hook_tail", "fail", f"hook tail about {tail} mm, needs at least {tail_min:g} mm",
-                                 tail, tail_min, [h["track_id"]]) | {"where": _where(h, dets)})
+                                 tail, tail_min, [h["track_id"]])
+                           | {"where": _where(h, dets), "stirrup": nth.get(id(h))})
     if out:
         return out
     if any(h.get("length_px") or h.get("segments_px") for h in hooks):

@@ -117,3 +117,16 @@ def test_too_thin_ties_are_a_design_question():
     r = run(cage([150, 250]), {**COLUMN, "bar_diameter_mm": 32, "tie_diameter_mm": 6})
     sched = [c for c in checks(r, "schedule_vs_code") if "ties" in c["detail"]]
     assert sched and sched[0]["expected"] == 8  # max(6, 32 / 4)
+
+
+def test_one_bad_hook_among_five_good_names_its_stirrup():
+    """The jury demo: 5 stirrups with 135 degree hooks and one bent to 90. The line names that stirrup."""
+    cap = cage([150, 250])
+    for k, y in enumerate([100, 200, 300, 400, 500, 600]):
+        cls = "hook_90" if k == 3 else "hook_135"
+        cap["detections"].append(record(50 + k, cls, 0.9, (500, y, 540, y + 40), 1.0))
+    r = run(cap, COLUMN)
+    bend = [f for f in r["fixes"] if f.startswith("Bend not correct")]
+    assert bend == ["Bend not correct: re-bend the hook of the 4th stirrup from the top of the photo to 135° "
+                    "(it is 90°; 90° hooks open in earthquakes)."]
+    assert r["fix_ids"][r["fixes"].index(bend[0])] == [53]

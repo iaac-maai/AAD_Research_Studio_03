@@ -50,6 +50,13 @@ def _away(side: str, forward: bool) -> str:
     return "to the right" if forward else "to the left"
 
 
+def _hook(item: dict) -> str:
+    """'the hook of the 4th stirrup from the top of the photo', else 'the hook at the top left'."""
+    if item.get("stirrup"):
+        return f"the hook of the {_ord(item['stirrup'])} stirrup from the top of the photo"
+    return f"the hook at the {item.get('where') or 'marked spot'}"
+
+
 def _ask(item: dict) -> str:
     """Drawing against the code: a question for the engineer, with the two numbers."""
     d, m, e = item.get("detail", ""), item.get("measured"), item.get("expected")
@@ -86,8 +93,7 @@ def _measure(item: dict) -> str | None:
     if c == "spacing":
         return f"Measure the gap between the marked bars with a tape: it should be {e:g} mm (the photo reads {m:g})."
     if c == "hook_tail":
-        where = item.get("where") or "marked spot"
-        return f"Measure the tail of the hook at the {where} with a tape: at least {e:g} mm (the photo reads {m:g})."
+        return f"Measure the tail of {_hook(item)} with a tape: at least {e:g} mm (the photo reads {m:g})."
     if c == "lap_length":
         return f"Measure the overlap at {_one(item)} with a tape: at least {e:g} mm (the photo reads {m:g})."
     if c == "tie_spacing":
@@ -111,12 +117,10 @@ def _fix(item: dict) -> str | None:
         return (f"Add {_n(n, 'tie')} {item['from_mm']:g}–{item['to_mm']:g} mm below the top tie "
                 f"(gap {m:g} mm, max {e:g} mm here).")
     if c == "hook_angle":
-        where = item.get("where") or "marked spot"
-        return (f"Bend not correct: re-bend the hook at the {where} to {e}° "
+        return (f"Bend not correct: re-bend {_hook(item)} to {e}° "
                 f"(it is {m}°; 90° hooks open in earthquakes).")
     if c == "hook_tail":
-        where = item.get("where") or "marked spot"
-        return (f"Tail too short on the hook at the {where}: replace that tie with one with a longer tail "
+        return (f"Tail too short on {_hook(item)}: replace that stirrup with one with a longer tail "
                 f"(tail {m:g} mm, needs {e:g} mm).")
     if c == "lap_length":
         return (f"Lap too short at {_one(item)}: add a splice bar beside it, lapping {e:g} mm each way "
