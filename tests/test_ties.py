@@ -127,11 +127,11 @@ def test_too_thin_ties_are_a_design_question():
 
 def test_one_bad_hook_among_five_good_names_its_stirrup():
     """The jury demo: 5 stirrups with 135 degree hooks and one bent to 90. The line names that stirrup."""
-    cap = cage([150, 250])
+    cap = cage([100, 200, 300, 400, 500, 600])
     for k, y in enumerate([100, 200, 300, 400, 500, 600]):
         cls = "hook_90" if k == 3 else "hook_135"
         cap["detections"].append(record(50 + k, cls, 0.9, (500, y, 540, y + 40), 1.0))
-    r = run(cap, COLUMN)
+    r = run(cap, {**COLUMN, "stirrup_count": 6})
     bend = [f for f in r["fixes"] if f.startswith("Check the hook")]
     assert bend == ["Check the hook of the 4th stirrup from the top of the photo: "
                     "it isn't bent round the bar to 135° "
@@ -151,3 +151,13 @@ def test_hooks_not_seen_says_check_them_by_hand():
     assert [t for t, _ in actions_with_ids(many, None)] == ["a", "b", HOOKS_BY_HAND]
     seen = {"status": "ok", "hooks_135": 4, "hooks_90": 0}
     assert HOOKS_BY_HAND not in [t for t, _ in actions_with_ids(many, seen)]
+
+
+def test_a_close_up_of_some_stirrups_does_not_number_them():
+    """Only stirrups 5 and 6 in view: counting them would say '2nd' for stirrup 6, so say where it is instead."""
+    cap = cage([200, 400])
+    cap["detections"] += [record(60, "hook_135", 0.9, (500, 200, 540, 240), 1.0),
+                          record(61, "hook_90", 0.9, (500, 400, 540, 440), 1.0)]
+    r = run(cap, {**COLUMN, "stirrup_count": 6})
+    bend = [f for f in r["fixes"] if f.startswith("Check the hook")]
+    assert len(bend) == 1 and "stirrup" not in bend[0].split(":")[0], bend

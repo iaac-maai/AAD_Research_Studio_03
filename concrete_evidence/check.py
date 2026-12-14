@@ -368,6 +368,19 @@ def _where(d, dets) -> str:
     return f"{v} {h}".strip() or "centre"
 
 
+def _stirrup_of(hooks, dets, s) -> dict:
+    """Name each hook by its stirrup, counted from the top of the photo, but only when every stirrup of the
+    drawing is found (stirrup_count): on a close-up of stirrups 5 and 6 a count would say '1st' and '2nd'.
+    A hook belongs to the stirrup whose centre is nearest it up and down."""
+    want = s.get("stirrup_count")
+    ties = sorted((d for d in dets if d.get("class") == "tie" and d.get("centre_px")), key=lambda d: d["centre_px"][1])
+    if not want or len(ties) != int(want):
+        return {}
+    ys = [t["centre_px"][1] for t in ties]
+    return {id(h): 1 + min(range(len(ys)), key=lambda k: abs(ys[k] - h["centre_px"][1]))
+            for h in hooks if h.get("centre_px")}
+
+
 def check_hooks(dets, s, mm, limits=None):
     """Hook angle and tail. The model names the hook (hook_90 / hook_135); the axis polyline measures the bend
     and the tail (axis.py). Without an axis the tail falls back to the outline length, an upper estimate."""
@@ -375,9 +388,7 @@ def check_hooks(dets, s, mm, limits=None):
     if not hooks:
         return [_item("hooks", "unknown", "no hooks seen in this frame")]
     want, tol = int(s["hook_angle"]), float(s["bend_tol_deg"])
-    # with several stirrups in view, name each hook by its stirrup, counted from the top of the photo
-    ranked = sorted((h for h in hooks if h.get("centre_px")), key=lambda h: h["centre_px"][1])
-    nth = {id(h): k for k, h in enumerate(ranked, 1)} if len(ranked) > 1 else {}
+    nth = _stirrup_of(hooks, dets, s)
     by_angle = (limits or {}).get("hook_tail_min_by_angle_mm")  # Eurocode 2 only: the tail depends on the bend
     out = []
     for h in hooks:
