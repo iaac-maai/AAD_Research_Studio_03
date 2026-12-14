@@ -86,7 +86,8 @@ def test_hook_fixes_read_plainly():
     cap = cage([150, 250])
     cap["detections"].append(h)
     r = run(cap, COLUMN, face="north")
-    assert "Rebend hook 30 to 135° (now 90°; 90° hooks open in earthquakes)." in r["fixes"]
+    assert any(f.startswith("Bend not correct: re-bend the hook at the ") and f.endswith(
+        "to 135° (it is 90°; 90° hooks open in earthquakes).") for f in r["fixes"]), r["fixes"]
 
 
 def test_dch_critical_length_and_short_columns():

@@ -133,7 +133,8 @@ def run(img: np.ndarray, schedule_json: str, zone: str, face: str) -> dict:
     if light:
         out["light"] = light
     # numbered markers on the photo, one per fix line (the first 3): the fix is shown where it is, not only listed
-    out["annotated"] = mark_actions(out["annotated"], out["detections"], out["check"]["fixes"][:3])
+    out["annotated"] = mark_actions(out["annotated"], out["detections"], out["check"]["fixes"][:3],
+                                    out["check"].get("fix_ids", [])[:3])
     release_extra()
     ok, jpg = cv2.imencode(".jpg", out.pop("annotated"), [cv2.IMWRITE_JPEG_QUALITY, 85])
     out["annotated_jpg_base64"] = base64.b64encode(jpg.tobytes()).decode()

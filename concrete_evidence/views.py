@@ -120,9 +120,16 @@ def light(check: dict, hooks: dict | None, quality_ok: bool, flags: list[str]) -
 
 def actions(check: dict, hooks: dict | None, limit: int = 3) -> list[str]:
     """At most `limit` plain instructions, most important first (the full list stays in the result)."""
-    out = list(check.get("fixes") or [])
-    if hooks and hooks["status"] == "fix" and not any("135" in a for a in out):
-        out.insert(0, "Bend the tie hooks to 135° (only 90° hooks seen).")
+    return [t for t, _ in actions_with_ids(check, hooks, limit)]
+
+
+def actions_with_ids(check: dict, hooks: dict | None, limit: int = 3) -> list[tuple[str, list]]:
+    """The same lines, each with the track ids of the bars it is about (for the photo markers)."""
+    texts = list(check.get("fixes") or [])
+    ids = list(check.get("fix_ids") or [[] for _ in texts])
+    out = list(zip(texts, ids, strict=False))
+    if hooks and hooks["status"] == "fix" and not any("135" in t for t, _ in out):
+        out.insert(0, ("Bend not correct: bend the tie hooks to 135° (only 90° hooks seen).", []))
     return out[:limit]
 
 
@@ -130,16 +137,20 @@ ORANGE, WHITE, DARK = (42, 99, 226), (255, 255, 255), (28, 25, 23)
 _IDS = re.compile(r"\b(?:bars?|hook|tie)\s+(\d+(?:\s+and\s+\d+)*)")
 
 
-def mark_actions(image: np.ndarray, dets: list[dict], acts: list[str]) -> np.ndarray:
+def mark_actions(image: np.ndarray, dets: list[dict], acts: list[str], ids: list[list] | None = None) -> np.ndarray:
     """Big numbered markers on the photo where each action is: between two bars (a missing bar goes there), on a
     bar to move or check. The number matches the action line, so a worker can act from the picture alone."""
     view = image.copy()
     where = {d.get("track_id"): d["centre_px"] for d in dets if d.get("centre_px")}
     r = max(18, int(0.03 * max(view.shape[:2])))
     for n, text in enumerate(acts, 1):
-        m = _IDS.search(text)
-        # .get: "tie 288" can name a size, not a detection; skip it rather than fail the whole check
-        pts = [where.get(int(t)) for t in re.findall(r"\d+", m.group(1))] if m else []
+        if ids is not None and n <= len(ids):  # the ids that come with the line (check.fix_ids)
+            tracks = ids[n - 1]
+        else:  # older lines name the ids in the text: "bars 12 and 9"
+            m = _IDS.search(text)
+            tracks = [int(t) for t in re.findall(r"\d+", m.group(1))] if m else []
+        # .get: a number can name a size, not a detection; skip it rather than fail the whole check
+        pts = [where.get(t) for t in tracks]
         pts = [p for p in pts if p is not None]
         if not pts:
             continue
@@ -214,7 +225,8 @@ def analyse_views(
     integ = integrity(per_view, earlier)
     quality_ok = all(v["quality"]["ok"] for v in per_view)
     check = front_out["check"]
-    acts = actions(check, hooks)
+    paired = actions_with_ids(check, hooks)
+    acts = [t for t, _ in paired]
     return {
         "light": light(check, hooks, quality_ok, integ["flags"]),
         "actions": acts,
@@ -224,5 +236,5 @@ def analyse_views(
         "integrity": integ,
         "retake": [f"{v['view']}: {r}" for v in per_view for r in v["quality"]["retake"]],
         "front": {k: front_out[k] for k in ("detections", "counts", "markers_seen", "mm_per_px")},
-        "annotated": mark_actions(front_out["annotated"], front_out["detections"], acts),
+        "annotated": mark_actions(front_out["annotated"], front_out["detections"], acts, [i for _, i in paired]),
     }

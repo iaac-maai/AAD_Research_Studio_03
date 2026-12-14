@@ -55,7 +55,7 @@ def test_traffic_light_and_at_most_three_actions():
     assert light(ok, None, True, [])["colour"] == "green"
     assert light(ok, None, True, ["reused"])["colour"] == "amber"
     assert light(ok, {"status": "fix"}, True, [])["colour"] == "red"
-    assert actions(ok, {"status": "fix"})[0].startswith("Bend the tie hooks to 135")
+    assert actions(ok, {"status": "fix"})[0].startswith("Bend not correct: bend the tie hooks to 135")
 
 
 class OneBarModel:
