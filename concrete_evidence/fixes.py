@@ -1,7 +1,8 @@
 """Turn each fault from the check into one instruction the crew can act on at once.
 
 Read on a phone next to the cage or mat, so one line each, in the worker's words:
-- which bar, counted as they would count it ("the 3rd bar from the left"), never the app's track numbers;
+- which bar, counted as they would count it on the photo ("the 3rd bar from the left of the photo"), never the
+  app's track numbers (the worker may stand on any side, so the photo is the reference);
 - what to do with it, with a direction and a distance ("move it 35 mm to the left");
 - when the photo can't be sure, measure first ("measure with a tape ... it should be 150 mm");
 - a wrong bend said plainly ("Bend not correct: re-bend the hook at the top left to 135°").
@@ -27,13 +28,13 @@ def _ord(n: int) -> str:
 
 
 def _bar(n: int | None, side: str) -> str:
-    return f"the {_ord(n)} bar from the {side}" if n else "the marked bar"
+    return f"the {_ord(n)} bar from the {side} of the photo" if n else "the marked bar"
 
 
 def _two(item: dict) -> str:
-    """'the 2nd and 3rd bar from the left'."""
+    """'the 2nd and 3rd bar from the left of the photo'."""
     a, b = item["between"]
-    return f"the {_ord(a)} and {_ord(b)} bar from the {item['side']}"
+    return f"the {_ord(a)} and {_ord(b)} bar from the {item['side']} of the photo"
 
 
 def _one(item: dict) -> str:

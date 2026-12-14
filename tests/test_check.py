@@ -106,7 +106,7 @@ def test_one_shifted_bar_gives_one_fix():
     sched = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 3, "bar_spacing_mm": 88, "spacing_tol_mm": 10}
     r = run(capture([bar(0, 100), bar(1, 223), bar(2, 276)]), sched, face="C")  # middle bar 35 mm off
     assert len([c for c in r["checks"] if c["check"] == "spacing"]) == 2
-    assert r["fixes"] == ["Move the 2nd bar from the left 35 mm to the left, then check with a tape "
+    assert r["fixes"] == ["Move the 2nd bar from the left of the photo 35 mm to the left, then check with a tape "
                           "(gaps 123 and 53 mm, should be 88 mm)."]
     assert r["fix_ids"] == [[1]]  # the photo marker goes on that bar
 
@@ -115,8 +115,8 @@ def test_a_missing_bar_is_not_read_as_shifted():
     from concrete_evidence.check import run
     sched = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 4, "bar_spacing_mm": 100, "spacing_tol_mm": 10}
     r = run(capture([bar(0, 100), bar(1, 200), bar(2, 400)]), sched)  # 200 mm gap: bar missing
-    assert ("Add a bar between the 2nd and 3rd bar from the left (the gap is 200 mm, the drawing has 100 mm)."
-            in r["fixes"])
+    assert ("Add a bar between the 2nd and 3rd bar from the left of the photo "
+            "(the gap is 200 mm, the drawing has 100 mm)." in r["fixes"])
 
 
 def test_small_bar_deviations_are_not_faults():
@@ -125,7 +125,7 @@ def test_small_bar_deviations_are_not_faults():
     r = run(capture([bar(0, 100), bar(1, 215), bar(2, 300)]), sched)  # middle bar 15 mm off: camera noise level
     assert r["faults"] == 0
     r = run(capture([bar(0, 100), bar(1, 240), bar(2, 300)]), sched)  # 40 mm off: clearly out of place
-    assert r["fixes"] == ["Move the 2nd bar from the left 40 mm to the left, then check with a tape "
+    assert r["fixes"] == ["Move the 2nd bar from the left of the photo 40 mm to the left, then check with a tape "
                           "(gaps 140 and 60 mm, should be 100 mm)."]
 
 
@@ -170,7 +170,7 @@ def test_a_gap_off_on_its_own_says_how_far_to_move():
     item = {"check": "spacing", "status": "fail", "measured": 120.0, "expected": 150, "track_ids": [4, 7],
             "between": [2, 3], "side": "left"}
     assert instructions({"checks": [item]}) == [
-        "Move the 2nd and 3rd bar from the left 30 mm further apart, then check with a tape "
+        "Move the 2nd and 3rd bar from the left of the photo 30 mm further apart, then check with a tape "
         "(now 120 mm, should be 150 mm)."]
 
 
@@ -179,7 +179,7 @@ def test_a_reading_too_close_to_call_asks_for_a_tape():
     item = {"check": "spacing", "status": "unknown", "near_limit": True, "measured": 128.0, "expected": 150,
             "track_ids": [4, 7], "between": [2, 3], "side": "top"}
     assert instructions({"checks": [item]}) == [
-        "Measure between the 2nd and 3rd bar from the top with a tape: it should be 150 mm "
+        "Measure between the 2nd and 3rd bar from the top of the photo with a tape: it should be 150 mm "
         "(the photo reads about 128 mm)."]
 
 

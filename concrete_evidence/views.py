@@ -123,13 +123,15 @@ def actions(check: dict, hooks: dict | None, limit: int = 3) -> list[str]:
     return [t for t, _ in actions_with_ids(check, hooks, limit)]
 
 
-def actions_with_ids(check: dict, hooks: dict | None, limit: int = 3) -> list[tuple[str, list]]:
-    """The same lines, each with the track ids of the bars it is about (for the photo markers)."""
+def actions_with_ids(check: dict, hooks: dict | None, limit: int = 3,
+                     hook_ids: list | None = None) -> list[tuple[str, list]]:
+    """The same lines, each with the track ids of the bars it is about (for the photo markers). hook_ids: the
+    front photo's 90 degree hooks, so the cage-level hook line gets its marker too."""
     texts = list(check.get("fixes") or [])
     ids = list(check.get("fix_ids") or [[] for _ in texts])
     out = list(zip(texts, ids, strict=False))
     if hooks and hooks["status"] == "fix" and not any("135" in t for t, _ in out):
-        out.insert(0, ("Bend not correct: bend the tie hooks to 135° (only 90° hooks seen).", []))
+        out.insert(0, ("Bend not correct: bend the tie hooks to 135° (only 90° hooks seen).", list(hook_ids or [])))
     return out[:limit]
 
 
@@ -154,15 +156,19 @@ def mark_actions(image: np.ndarray, dets: list[dict], acts: list[str], ids: list
         pts = [p for p in pts if p is not None]
         if not pts:
             continue
-        x, y = (int(v) for v in np.mean(pts, axis=0))
         if len(pts) == 2:
             cv2.line(view, tuple(int(v) for v in pts[0]), tuple(int(v) for v in pts[1]), ORANGE, max(2, r // 6))
-        cv2.circle(view, (x, y), r, ORANGE, -1, cv2.LINE_AA)
-        cv2.circle(view, (x, y), r, WHITE, max(2, r // 8), cv2.LINE_AA)
+        # one or two bars: one marker (between two bars); more (e.g. every 90 degree hook): a marker on each
+        spots = [np.mean(pts, axis=0)] if len(pts) <= 2 else pts
         label = f"+{n}" if text.startswith("Add") else str(n)
         scale = r / 22
         (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_DUPLEX, scale, 2)
-        cv2.putText(view, label, (x - tw // 2, y + th // 2), cv2.FONT_HERSHEY_DUPLEX, scale, WHITE, 2, cv2.LINE_AA)
+        for spot in spots:
+            x, y = (int(v) for v in spot)
+            cv2.circle(view, (x, y), r, ORANGE, -1, cv2.LINE_AA)
+            cv2.circle(view, (x, y), r, WHITE, max(2, r // 8), cv2.LINE_AA)
+            cv2.putText(view, label, (x - tw // 2, y + th // 2), cv2.FONT_HERSHEY_DUPLEX, scale, WHITE, 2,
+                        cv2.LINE_AA)
     return view
 
 
@@ -225,7 +231,8 @@ def analyse_views(
     integ = integrity(per_view, earlier)
     quality_ok = all(v["quality"]["ok"] for v in per_view)
     check = front_out["check"]
-    paired = actions_with_ids(check, hooks)
+    hook_90 = [d["track_id"] for d in front_out["detections"] if d.get("class") == "hook_90" and "track_id" in d]
+    paired = actions_with_ids(check, hooks, hook_ids=hook_90)
     acts = [t for t, _ in paired]
     return {
         "light": light(check, hooks, quality_ok, integ["flags"]),

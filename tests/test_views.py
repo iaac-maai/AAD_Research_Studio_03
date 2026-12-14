@@ -113,3 +113,16 @@ def test_markers_skip_numbers_that_are_not_detections():
     dets = [{"track_id": 1, "centre_px": (20, 50)}]
     out = mark_actions(img, dets, ["Move tie 288 closer to the next one."])
     assert out.shape == img.shape
+
+
+def test_the_hook_line_gets_a_marker_on_each_90_degree_hook():
+    from concrete_evidence.views import actions_with_ids, mark_actions
+
+    ok = {"checks": [{"check": "bar_count", "status": "pass"}], "fixes": [], "fix_ids": []}
+    (text, ids), = actions_with_ids(ok, {"status": "fix"}, hook_ids=[7, 8, 9])
+    assert text.startswith("Bend not correct") and ids == [7, 8, 9]
+    img = np.zeros((400, 600, 3), np.uint8)
+    dets = [{"track_id": 7, "centre_px": [50, 50]}, {"track_id": 8, "centre_px": [550, 50]},
+            {"track_id": 9, "centre_px": [300, 350]}]
+    out = mark_actions(img, dets, [text], [ids])
+    assert out[50, 50].any() and out[50, 550].any() and out[350, 300].any()  # a marker on every hook
