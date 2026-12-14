@@ -95,3 +95,5 @@
 .cap-eyebrow-dark { color: var(--on-dark-muted); margin-top: 12px; }
 #preset button { min-height: 44px; font-size: 14px; }
 #setup .cap-more { color: var(--ink); }
+.cap-select { display: block; width: 100%; min-height: 56px; padding: 0 1rem; font: 600 17px var(--font); border: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
+label.cap-label { display: block; }
