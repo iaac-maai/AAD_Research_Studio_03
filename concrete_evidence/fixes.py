@@ -131,6 +131,9 @@ def _fix(item: dict) -> str | None:
     return None
 
 
+HOOKS_BY_HAND = "Check every stirrup hook by hand: the app couldn't see them in this photo."
+
+
 def instructions(result: dict, with_ids: bool = False) -> list:
     """One instruction per fault, in the order of the checks, then one 'measure it' line per reading too close
     to call. With with_ids, each comes as (text, track ids of the bars it is about) for the photo markers."""
@@ -163,6 +166,8 @@ def instructions(result: dict, with_ids: bool = False) -> list:
         text = _fix(item)
         if text:
             out.append((text, item.get("track_ids", [])))
+    if any(i["check"] == "hooks" and i["status"] == "unknown" for i in items):  # never stay silent on the hooks
+        out.append((HOOKS_BY_HAND, []))
     for item in items:
         if item.get("near_limit"):
             text = _measure(item)

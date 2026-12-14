@@ -22,6 +22,7 @@ import cv2
 import numpy as np
 
 from .capture import counts, records_from_result
+from .fixes import HOOKS_BY_HAND
 from .infer import analyse
 
 VIEWS = ("front", "left", "right", "corner")
@@ -130,9 +131,15 @@ def actions_with_ids(check: dict, hooks: dict | None, limit: int = 3,
     texts = list(check.get("fixes") or [])
     ids = list(check.get("fix_ids") or [[] for _ in texts])
     out = list(zip(texts, ids, strict=False))
+    if hooks and hooks.get("hooks_135", 0) + hooks.get("hooks_90", 0):  # another view read the hooks: no by-hand line
+        out = [(t, i) for t, i in out if t != HOOKS_BY_HAND]
     if hooks and hooks["status"] == "fix" and not any("135" in t for t, _ in out):
         out.insert(0, ("Check the stirrup hooks: none is bent round the bar to 135° (only 90° hooks seen).",
                        list(hook_ids or [])))
+    by_hand = [x for x in out if x[0] == HOOKS_BY_HAND]
+    if by_hand and out.index(by_hand[0]) >= limit:  # the hooks are the demo: keep that line in the top 3
+        out.remove(by_hand[0])
+        out.insert(limit - 1, by_hand[0])
     return out[:limit]
 
 

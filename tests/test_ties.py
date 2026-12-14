@@ -10,6 +10,12 @@ COLUMN = {"element": "C1", "column_mm": [400, 400], "cover_mm": 30, "clear_heigh
           "tie_spacing_mm": {"end": 100, "middle": 200}, "spacing_tol_mm": 10, "hook_angle": 135}
 
 
+
+def acts(r):
+    """The fix lines without the 'check the hooks by hand' line that photos without hooks always get."""
+    from concrete_evidence.fixes import HOOKS_BY_HAND
+    return [f for f in r["fixes"] if f != HOOKS_BY_HAND]
+
 def tie(tid, y, x0=50, length=520, width=8):
     """A horizontal tie across vertical bars, at height y (px)."""
     p = [[x0, y - width / 2], [x0 + length, y - width / 2], [x0 + length, y + width / 2], [x0, y + width / 2]]
@@ -44,7 +50,7 @@ def test_ties_as_scheduled_pass():
     r = run(cage([150, 250, 350, 450]), COLUMN)
     assert r["faults"] == 0, summary(r)
     assert [c["status"] for c in checks(r, "tie_spacing")] == ["pass"]
-    assert r["fixes"] == [] and r["zone"] == "end"
+    assert acts(r) == [] and r["zone"] == "end"
 
 
 def test_a_missing_tie_gets_a_fix_instruction():
@@ -52,7 +58,7 @@ def test_a_missing_tie_gets_a_fix_instruction():
     fault = checks(r, "tie_spacing")
     assert len(fault) == 1 and fault[0]["measured"] == pytest.approx(230) and fault[0]["track_ids"] == [21, 22]
     assert fault[0]["from_mm"] == pytest.approx(100) and fault[0]["to_mm"] == pytest.approx(330)
-    assert r["fixes"] == ["Add 2 ties 100–330 mm below the top tie (gap 230 mm, max 100 mm here)."]
+    assert acts(r) == ["Add 2 ties 100–330 mm below the top tie (gap 230 mm, max 100 mm here)."]
 
 
 def test_same_gap_is_fine_in_the_middle_zone():
@@ -131,3 +137,17 @@ def test_one_bad_hook_among_five_good_names_its_stirrup():
                     "it isn't bent round the bar to 135° "
                     "(the photo reads 90°; a hook that isn't closed opens in an earthquake)."]
     assert r["fix_ids"][r["fixes"].index(bend[0])] == [53]
+
+
+def test_hooks_not_seen_says_check_them_by_hand():
+    """The app must never stay silent on the hooks: none seen means 'check every hook by hand', in the top 3."""
+    from concrete_evidence.fixes import HOOKS_BY_HAND, instructions
+    from concrete_evidence.views import actions_with_ids
+    checks = [{"check": "bar_count", "status": "fail", "measured": 3, "expected": 2, "track_ids": []},
+              {"check": "hooks", "status": "unknown", "measured": None, "expected": None, "track_ids": []}]
+    fixes = instructions({"checks": checks})
+    assert fixes[-1] == HOOKS_BY_HAND
+    many = {"fixes": ["a", "b", "c", HOOKS_BY_HAND], "fix_ids": [[], [], [], []]}
+    assert [t for t, _ in actions_with_ids(many, None)] == ["a", "b", HOOKS_BY_HAND]
+    seen = {"status": "ok", "hooks_135": 4, "hooks_90": 0}
+    assert HOOKS_BY_HAND not in [t for t, _ in actions_with_ids(many, seen)]

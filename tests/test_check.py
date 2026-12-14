@@ -10,6 +10,12 @@ SCHEDULE = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 4, "bar_spacing
             "spacing_tol_mm": 10, "diameter_tol_mm": 4, "tie_diameter_mm": 8, "hook_angle": 135, "hook_tail_factor": 10}
 
 
+
+def acts(r):
+    """The fix lines without the 'check the hooks by hand' line that photos without hooks always get."""
+    from concrete_evidence.fixes import HOOKS_BY_HAND
+    return [f for f in r["fixes"] if f != HOOKS_BY_HAND]
+
 def bar_poly(x, width=16, length=600, y0=100):
     """A vertical bar outline at x (px), as a mask polygon."""
     return [[x - width / 2, y0], [x + width / 2, y0], [x + width / 2, y0 + length], [x - width / 2, y0 + length]]
@@ -106,9 +112,9 @@ def test_one_shifted_bar_gives_one_fix():
     sched = {"element": "C1", "bar_diameter_mm": 16, "bar_count": 3, "bar_spacing_mm": 88, "spacing_tol_mm": 10}
     r = run(capture([bar(0, 100), bar(1, 223), bar(2, 276)]), sched, face="C")  # middle bar 35 mm off
     assert len([c for c in r["checks"] if c["check"] == "spacing"]) == 2
-    assert r["fixes"] == ["Move the 2nd bar from the left of the photo 35 mm to the left, then check with a tape "
+    assert acts(r) == ["Move the 2nd bar from the left of the photo 35 mm to the left, then check with a tape "
                           "(gaps 123 and 53 mm, should be 88 mm)."]
-    assert r["fix_ids"] == [[1]]  # the photo marker goes on that bar
+    assert r["fix_ids"][0] == [1]  # the photo marker goes on that bar
 
 
 def test_a_missing_bar_is_not_read_as_shifted():
@@ -125,7 +131,7 @@ def test_small_bar_deviations_are_not_faults():
     r = run(capture([bar(0, 100), bar(1, 215), bar(2, 300)]), sched)  # middle bar 15 mm off: camera noise level
     assert r["faults"] == 0
     r = run(capture([bar(0, 100), bar(1, 240), bar(2, 300)]), sched)  # 40 mm off: clearly out of place
-    assert r["fixes"] == ["Move the 2nd bar from the left of the photo 40 mm to the left, then check with a tape "
+    assert acts(r) == ["Move the 2nd bar from the left of the photo 40 mm to the left, then check with a tape "
                           "(gaps 140 and 60 mm, should be 100 mm)."]
 
 
@@ -254,7 +260,7 @@ def test_mat_extra_bar_in_a_space_says_remove_it():
     r = run(mat(extra=[325]), MAT)  # a 6th bar halfway between the 2nd and 3rd
     assert r["fixes"][0] == ("Remove the 3rd bar from the left of the photo: it is an extra bar, between two bars "
                              "that are already 150 mm apart (the drawing has 150 mm).")
-    assert r["fix_ids"][0] == [40] and len(r["fixes"]) == 1
+    assert r["fix_ids"][0] == [40] and len(acts(r)) == 1
 
 
 def test_mat_extra_bar_outside_says_remove_it():
@@ -265,7 +271,7 @@ def test_mat_extra_bar_outside_says_remove_it():
 
 def test_mat_bar_out_of_place_says_how_far_to_move_it():
     r = run(mat(move=(2, 50)), MAT)  # the middle bar pair 50 mm to the right
-    assert r["fixes"] == ["Move the 3rd bar from the left of the photo 50 mm to the left, then check with a tape "
+    assert acts(r) == ["Move the 3rd bar from the left of the photo 50 mm to the left, then check with a tape "
                           "(gaps 200 and 100 mm, should be 150 mm)."]
 
 
