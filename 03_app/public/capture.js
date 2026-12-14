@@ -35,9 +35,9 @@ const PRESETS = {
   "Footing mat · Ø12 @ 150 b.w. · EC2": { kind: "mat", element: "Footing (EC2)", bar_diameter_mm: 12, bar_spacing_mm: 150, ...TOL,
     ref: "EC2 9.8.2: footing bottom mat, Ø12 @ 150 each way" },
   // the team's mock-up (cage_mockup.py, mat sheet Rev F), kept for testing on the real model
-  // cage C4 as built (CAGE_C4_as_built, 14 Dec): 4 corner Ø6 bars at 222 c/c, 6 stirrups Ø6 @ 40, 135° hooks, 240 outside
+  // cage C4 as built (CAGE_C4_as_built, 14 Dec): 4 corner Ø6 bars at 222 c/c, 4 stirrups Ø6 @ 120 (rebuilt), 135° hooks, 240 outside
   "Mock-up cage C4 (test)": { ...COL, element: "C4 (mock-up)", bar_diameter_mm: 6, bar_count: 2, column_mm: [300, 300],
-    tie_diameter_mm: 6, tie_spacing_mm: { end: 40, middle: 40 }, laps: false, stirrup_count: 6 },
+    tie_diameter_mm: 6, tie_spacing_mm: { end: 120, middle: 120 }, laps: false, stirrup_count: 4 },
   "Mock-up mat MS1 (test)": { kind: "mat", element: "Mat (mock-up)", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5, ...TOL },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
