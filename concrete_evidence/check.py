@@ -40,6 +40,7 @@ DEFAULTS = {
     "parallel_deg": 20.0,     # bars within this angle of the main direction count as one layer
     "bend_tol_deg": 20.0,     # a measured bend this far off the scheduled hook angle is a fault to confirm
     "double_mm": 40.0,        # mats: parallel bars closer than this are one position (top mesh beside bottom)
+    "same_bar_mm": 15.0,      # pieces of one bar whose axes cross the reference this close are one bar
     "lap_parallel_deg": 10.0, # two bars this close to parallel, side by side, may be a lap
 }
 BAR, TIE = "bar", "tie"
@@ -161,27 +162,45 @@ def check_diameter(bars, s, mm, source):
     return out or [_item("bar_size", "pass", f"all bars within {tol:g} mm of {d:g} mm")]
 
 
-def gaps(bars, s, mm, laps=frozenset()) -> list[tuple[float, object, object]] | None:
-    """Every gap in mm between neighbouring bars across the main layer, as (gap, id, id), left to right.
-    None when the bars have no outlines (no direction to measure across). `laps` as in check_spacing."""
-    angles = [b["angle_deg"] for b in bars if b.get("angle_deg") is not None]
-    if len(angles) < 2:
-        return None
-    main = _main_angle(angles)
-    layer = _one_per_position([b for b in bars if b.get("angle_deg") is not None
-                               and _angle_gap(b["angle_deg"], main) <= s["parallel_deg"]], laps)
-    # distance across the bars: project each bar's centre onto the direction normal to them
+def _across(layer, main, mm):
+    """Each bar's place across the layer in mm, as (mm, id), and the side the count starts from.
+    A bar is placed where its own fitted axis crosses one reference line: the line through the centre of all
+    the bars, running along the main direction's normal. Pieces of one bar (a thin bar the model found in 2-3
+    parts) lie on one line, so they cross the reference at the same point and land on one place; a slightly
+    tilted photo doesn't move them apart either. Projecting each piece's own centre (the old way) put the
+    pieces of one bar at different places, which read as false gaps."""
     nx, ny = -np.sin(np.radians(main)), np.cos(np.radians(main))
     if nx < -1e-9 or (abs(nx) <= 1e-9 and ny < 0):  # read left to right (top to bottom for flat bars)
         nx, ny = -nx, -ny
-    pos = sorted(((b["axis_centre_px"][0] * nx + b["axis_centre_px"][1] * ny) * mm, b["track_id"]) for b in layer)
+    ux, uy = ny, -nx  # along the main direction
+    cx = float(np.mean([b["axis_centre_px"][0] for b in layer]))
+    cy = float(np.mean([b["axis_centre_px"][1] for b in layer]))
+    out = []
+    for b in layer:
+        px, py = b["axis_centre_px"]
+        dx, dy = np.cos(np.radians(b["angle_deg"])), np.sin(np.radians(b["angle_deg"]))
+        along = dx * ux + dy * uy  # never near 0: the bar is within parallel_deg of the main direction
+        t = -((px - cx) * ux + (py - cy) * uy) / along if abs(along) > 1e-6 else 0.0
+        qx, qy = px + t * dx, py + t * dy  # where this bar's axis crosses the reference line
+        out.append((((qx - cx) * nx + (qy - cy) * ny) * mm, b["track_id"]))
+    return sorted(out), ("left" if abs(nx) >= abs(ny) else "top")
+
+
+def gaps(bars, s, mm, laps=frozenset()) -> list[tuple[float, object, object]] | None:
+    """Every gap in mm between neighbouring bar positions across the main layer, as (gap, id, id), left to
+    right. None when the bars have no outlines (no direction to measure across). `laps` as in check_spacing."""
+    where = positions(bars, s, mm, laps)
+    if where is None:
+        return None
+    pos = [(p["mm"], p["ids"][0]) for p in where["list"]]
     return [(round(float(p1 - p0), 1), t0, t1) for (p0, t0), (p1, t1) in zip(pos, pos[1:], strict=False)]
 
 
 def positions(bars, s, mm, laps=frozenset()) -> dict | None:
     """The main layer's bar positions across, as a worker counts them: {"side": "left" or "top", "list":
     [{"n": 1, "mm": ..., "ids": [...]}, ...]}, numbered from the left (from the top for flat bars).
-    On a mat, bars closer than double_mm are one position: the top mesh lies beside the bottom one.
+    Pieces of one bar are one position (see _across). On a mat, bars closer than double_mm are one position too:
+    the top mesh lies beside the bottom one (capped at 0.3 x the bar spacing, so a tight mesh keeps its bars).
     None when the bars have no outlines."""
     angles = [b["angle_deg"] for b in bars if b.get("angle_deg") is not None]
     if len(angles) < 2:
@@ -189,12 +208,13 @@ def positions(bars, s, mm, laps=frozenset()) -> dict | None:
     main = _main_angle(angles)
     layer = _one_per_position([b for b in bars if b.get("angle_deg") is not None
                                and _angle_gap(b["angle_deg"], main) <= s["parallel_deg"]], laps)
-    nx, ny = -np.sin(np.radians(main)), np.cos(np.radians(main))
-    if nx < -1e-9 or (abs(nx) <= 1e-9 and ny < 0):
-        nx, ny = -nx, -ny
-    side = "left" if abs(nx) >= abs(ny) else "top"
-    pos = sorted(((b["axis_centre_px"][0] * nx + b["axis_centre_px"][1] * ny) * mm, b["track_id"]) for b in layer)
-    merge = float(s.get("double_mm") or 0) if s.get("kind") == "mat" else 0.0
+    pos, side = _across(layer, main, mm)
+    merge = float(s.get("same_bar_mm") or 0)
+    if s.get("kind") == "mat":
+        double = float(s.get("double_mm") or 0)
+        if s.get("bar_spacing_mm"):
+            double = min(double, 0.3 * float(s["bar_spacing_mm"]))
+        merge = max(merge, double)
     groups: list[list] = []
     for p, t in pos:
         if groups and p - groups[-1][-1][0] <= merge:
