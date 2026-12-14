@@ -170,13 +170,15 @@ function render() {
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
     (v) => `<i style="width:${life(v)}px;height:${life(v)}px"></i>Ø${v}`);
-  chips($("count"), [2, 3, 4, 5, 6], () => state.count, (v) => { state.count = v; });
+  // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
+  // a square cage with the bars spread evenly has total / 4 + 1 on each face
+  chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });
   if (!state.chosen) return;
   const s = schedule();
   const mm = (x) => (x ? `${x} mm` : "?");
   $("sum").textContent = isMat()
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
-    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} on each side` +
+    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
 }
