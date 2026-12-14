@@ -1,8 +1,8 @@
 # Cage C4 test, 14 Dec: what the hook model needs
 
-**The cage (drawing: `mockup/two_part/CAGE_C4_as_built.pdf`):** 4 corner Ø6 bars at 222 c/c, 6 stirrups Ø6 at about 40 c/c,
-240 outside, 135° hooks. **Demo fault: stirrup 6 (the last one), its hook is not bent round the corner bar (no U).**
-The app must say: "Check the hook of the 6th stirrup from the top of the photo: it isn't bent round the bar to 135°".
+**The cage (drawing: `mockup/two_part/CAGE_C4_as_built.pdf`):** 4 corner Ø6 bars at 222 c/c, 4 stirrups Ø6 at about 120 c/c (rebuilt the same day: wider, so each stirrup reads whole),
+240 outside, 135° hooks. **Demo fault: stirrup 4 (the last one), its hook is not bent round the corner bar (no U).**
+The app must say: "Check the hook of the 4th stirrup from the top of the photo: it isn't bent round the bar to 135°".
 
 **What the live server read on 8 phone photos (cage lying on the table, `/predict`, best.onnx + hook_cls_m.onnx at 188add6):**
 

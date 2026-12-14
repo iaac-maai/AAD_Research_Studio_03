@@ -1,4 +1,5 @@
-"""Reference drawing of column cage C4 as built (Dec 2026): 4 corner Ø6 bars, 6 stirrups Ø6 at about 40 c/c, 135° hooks.
+"""Reference drawing of column cage C4 as built (Dec 2026): 4 corner Ø6 bars, 4 stirrups Ø6 at about 120 c/c
+(rebuilt 14 Dec, wider so each stirrup reads whole in a photo), 135° hooks.
 Values in blue come from the tape photos only (±5 mm): confirm them. Run with the concrete-evidence-2 venv
 (matplotlib). Writes CAGE_C4_as_built.pdf / .png."""
 import math
@@ -18,8 +19,8 @@ PHI = 6
 C = 222                 # corner bars centre to centre (tape: 0 to 22.5 cm)
 OUT = C + 3 * PHI       # stirrup outside: 240
 BAR_L = 500             # corner bars
-N, PITCH = 6, 40        # stirrups (tape: 6 stirrups over about 200 mm)
-Z0 = 50                 # first stirrup above the bar end (TBC)
+N, PITCH = 4, 120       # stirrups (tape photos, rebuilt cage: about 90, 210, 330, 450 above the table, ±15: TBC)
+Z0 = 90                 # first stirrup above the bar end (TBC)
 LEVELS = [Z0 + i * PITCH for i in range(N)]
 TAIL = 60               # hook tail after the bend (tape: 60 to 70)
 R_IN = 2 * PHI          # mandrel 4Ø
@@ -56,7 +57,7 @@ ax.add_patch(Rectangle((292, 8), 120, 30, fill=False, lw=0.8))
 text(295, 31, "COLUMN CAGE C4 · AS BUILT", 10, w="bold")
 text(295, 25, "Concrete Evidence mock-up · reference drawing for the app", FSS)
 text(295, 19, "Built Dec 2026 · all bars Ø6 · tied with wire, no welding", FSS)
-text(295, 13, "Sheet 1/1 · Rev A · 14/12/2026 · mm", FSS)
+text(295, 13, "Sheet 1/1 · Rev B (4 stirrups @ 120, was 6 @ 40) · 14/12/2026 · mm", FSS)
 
 # ---- ELEVATION 1:2.5 (one face, as the app sees it)
 k, ox, oy = 0.29, 95, 90
@@ -115,7 +116,7 @@ for i, row in enumerate(rows):
     for x, cell in zip((14, 26, 34, 44, 58, 112), row):
         text(x, 72 - i * 7, cell, FSS, w="bold" if i == 0 else "normal")
 line([(14, 70), (180, 70)], 0.4)
-text(14, 46, "For the app: element 'Column C4', bar Ø6, 2 bars per face, stirrups Ø6 @ 40, 135° hooks (EC8 DCM: 8 × 6 = 48 ≥ 40).", FSS)
+text(14, 46, "For the app: Column C4, 4 bars Ø6 (2 per face), 4 stirrups Ø6 @ 120, 135° hooks. Spacing chosen for clear photos: EC8 DCM would ask ≤ 48.", FSS)
 text(14, 41, "Blue = read from the tape photos (±5 mm): confirm with a tape.", FSS, BLUE)
 
 for ext in ("pdf", "png"):
