@@ -267,3 +267,11 @@ def test_mat_bar_out_of_place_says_how_far_to_move_it():
     r = run(mat(move=(2, 50)), MAT)  # the middle bar pair 50 mm to the right
     assert r["fixes"] == ["Move the 3rd bar from the left of the photo 50 mm to the left, then check with a tape "
                           "(gaps 200 and 100 mm, should be 150 mm)."]
+
+
+def test_a_schedule_without_laps_gets_no_lap_lines():
+    """The mock-up cage has no laps: bars side by side in the photo must not read as short laps."""
+    from concrete_evidence.check import run
+    sched = {"element": "C4", "bar_diameter_mm": 16, "bar_count": 2, "bar_spacing_mm": 100, "laps": False}
+    r = run(capture([bar(0, 100), bar(1, 200)]), sched)
+    assert not [c for c in r["checks"] if c["check"] == "lap_length"]

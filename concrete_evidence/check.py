@@ -508,7 +508,8 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
     if mm is None:
         items += [_item("scale", "unknown", "no markers and no bar outlines: nothing can be measured")]
     else:
-        laps = check_laps(bars, s, mm) if s.get("kind") != "mat" else []  # a mat's meshes cross, they don't lap
+        # a mat's meshes cross, they don't lap; a schedule can also say there are no laps (a short mock-up cage)
+        laps = check_laps(bars, s, mm) if s.get("kind") != "mat" and s.get("laps", True) else []
         pairs = frozenset(tuple(i["track_ids"]) for i in laps)
         # a mat runs both ways: count and space each way on its own; a column face has one layer
         ways = directions(bars, s) if s.get("kind") == "mat" else [bars]

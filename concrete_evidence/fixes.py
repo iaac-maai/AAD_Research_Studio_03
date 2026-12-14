@@ -5,7 +5,8 @@ Read on a phone next to the cage or mat, so one line each, in the worker's words
   app's track numbers (the worker may stand on any side, so the photo is the reference);
 - what to do with it, with a direction and a distance ("move it 35 mm to the left");
 - when the photo can't be sure, measure first ("measure with a tape ... it should be 150 mm");
-- a wrong bend said plainly ("Bend not correct: re-bend the hook at the top left to 135°").
+- a wrong bend said plainly ("Check the hook of the 6th stirrup from the top of the photo:
+  it isn't bent round the bar to 135°").
 In brackets: what the photo reads against what the drawing needs. Every instruction waits for the same human
 review as its fault. The track numbers of the bars each line is about go alongside (fix_ids), for the photo
 markers only.
@@ -117,8 +118,8 @@ def _fix(item: dict) -> str | None:
         return (f"Add {_n(n, 'tie')} {item['from_mm']:g}–{item['to_mm']:g} mm below the top tie "
                 f"(gap {m:g} mm, max {e:g} mm here).")
     if c == "hook_angle":
-        return (f"Bend not correct: re-bend {_hook(item)} to {e}° "
-                f"(it is {m}°; 90° hooks open in earthquakes).")
+        return (f"Check {_hook(item)}: it isn't bent round the bar to {e}° (the photo reads {m}°; "
+                f"a hook that isn't closed opens in an earthquake).")
     if c == "hook_tail":
         return (f"Tail too short on {_hook(item)}: replace that stirrup with one with a longer tail "
                 f"(tail {m:g} mm, needs {e:g} mm).")

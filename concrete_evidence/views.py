@@ -131,7 +131,8 @@ def actions_with_ids(check: dict, hooks: dict | None, limit: int = 3,
     ids = list(check.get("fix_ids") or [[] for _ in texts])
     out = list(zip(texts, ids, strict=False))
     if hooks and hooks["status"] == "fix" and not any("135" in t for t, _ in out):
-        out.insert(0, ("Bend not correct: bend the tie hooks to 135° (only 90° hooks seen).", list(hook_ids or [])))
+        out.insert(0, ("Check the stirrup hooks: none is bent round the bar to 135° (only 90° hooks seen).",
+                       list(hook_ids or [])))
     return out[:limit]
 
 

@@ -86,8 +86,8 @@ def test_hook_fixes_read_plainly():
     cap = cage([150, 250])
     cap["detections"].append(h)
     r = run(cap, COLUMN, face="north")
-    assert any(f.startswith("Bend not correct: re-bend the hook at the ") and f.endswith(
-        "to 135° (it is 90°; 90° hooks open in earthquakes).") for f in r["fixes"]), r["fixes"]
+    assert any(f.startswith("Check the hook ") and "isn't bent round the bar to 135°" in f
+               for f in r["fixes"]), r["fixes"]
 
 
 def test_dch_critical_length_and_short_columns():
@@ -126,7 +126,8 @@ def test_one_bad_hook_among_five_good_names_its_stirrup():
         cls = "hook_90" if k == 3 else "hook_135"
         cap["detections"].append(record(50 + k, cls, 0.9, (500, y, 540, y + 40), 1.0))
     r = run(cap, COLUMN)
-    bend = [f for f in r["fixes"] if f.startswith("Bend not correct")]
-    assert bend == ["Bend not correct: re-bend the hook of the 4th stirrup from the top of the photo to 135° "
-                    "(it is 90°; 90° hooks open in earthquakes)."]
+    bend = [f for f in r["fixes"] if f.startswith("Check the hook")]
+    assert bend == ["Check the hook of the 4th stirrup from the top of the photo: "
+                    "it isn't bent round the bar to 135° "
+                    "(the photo reads 90°; a hook that isn't closed opens in an earthquake)."]
     assert r["fix_ids"][r["fixes"].index(bend[0])] == [53]
