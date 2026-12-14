@@ -181,3 +181,44 @@ def test_a_reading_too_close_to_call_asks_for_a_tape():
     assert instructions({"checks": [item]}) == [
         "Measure between the 2nd and 3rd bar from the top with a tape: it should be 150 mm "
         "(the photo reads about 128 mm)."]
+
+
+def _tilted_piece(tid, x, y0, length, tilt_deg=4.0, width=8, mm_per_px=1.0):
+    """A piece of a near-vertical bar: the bar starts at (x, 0) and leans tilt_deg; this piece spans y0..y0+length."""
+    import math
+    dx = math.tan(math.radians(tilt_deg))
+    x0, x1 = x + dx * y0, x + dx * (y0 + length)
+    p = [[x0 - width / 2, y0], [x0 + width / 2, y0], [x1 + width / 2, y0 + length], [x1 - width / 2, y0 + length]]
+    xs, ys = [q[0] for q in p], [q[1] for q in p]
+    return record(tid, "bar", 0.6, (min(xs), min(ys), max(xs), max(ys)), mm_per_px, p)
+
+
+def test_pieces_of_one_bar_are_one_position_even_in_a_tilted_photo():
+    # 5 bars at 150 mm, the photo leans 4 degrees; bars 2 and 4 came back in three pieces each (thin Ø6 bars).
+    # Placing pieces by their own centre read gaps of ~120-180 mm and extra bars; by their axis, all gaps are 150.
+    dets = []
+    for k, x in enumerate([100, 250, 400, 550, 700]):
+        if k in (1, 3):
+            dets += [_tilted_piece(10 * k + j, x, y0, 300) for j, y0 in enumerate((0, 420, 840))]
+        else:
+            dets.append(_tilted_piece(10 * k, x, 0, 1150))
+    sched = {**SCHEDULE, "bar_count": 5, "bar_diameter_mm": 8, "diameter_tol_mm": 4}
+    r = run(capture(dets), sched)
+    assert statuses(r, "bar_count") == ["pass"]
+    assert statuses(r, "spacing") == ["pass"]
+
+
+def test_mat_double_mesh_joins_only_close_bars():
+    # A mat at 75 mm: the top and bottom bar of one position lie 18 mm apart, so they are one position;
+    # the cap (0.3 x 75 = 22.5 mm) keeps the real 75 mm gaps apart, which a plain 40 mm rule would still do,
+    # but at 75 mm spacing a 30 mm offset bar must not be swallowed.
+    xs = [100, 118, 175, 193, 250, 268]
+    dets = [bar(i, x, width=8) for i, x in enumerate(xs)]
+    sched = {**SCHEDULE, "kind": "mat", "bar_count": 3, "bar_spacing_mm": 75, "bar_diameter_mm": 8,
+             "diameter_tol_mm": 4, "double_mm": 40}
+    r = run(capture(dets), sched)
+    assert statuses(r, "bar_count") == ["pass"]
+    assert statuses(r, "spacing") == ["pass"]
+    moved = [bar(i, x, width=8) for i, x in enumerate([100, 118, 205, 250, 268])]  # a bar 30 mm off its place
+    r2 = run(capture(moved), sched)
+    assert "fail" in statuses(r2, "spacing")
