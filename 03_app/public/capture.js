@@ -35,8 +35,9 @@ const PRESETS = {
   "Footing mat · Ø12 @ 150 b.w. · EC2": { kind: "mat", element: "Footing (EC2)", bar_diameter_mm: 12, bar_spacing_mm: 150, ...TOL,
     ref: "EC2 9.8.2: footing bottom mat, Ø12 @ 150 each way" },
   // the team's mock-up (cage_mockup.py, mat sheet Rev F), kept for testing on the real model
-  "Mock-up column MC1 (test)": { ...COL, element: "MC1 (mock-up)", bar_diameter_mm: 6, bar_count: 3, column_mm: [300, 300],
-    tie_diameter_mm: 6, tie_spacing_mm: { end: 45, middle: 90 } },
+  // cage C4 as built (two_part.py): 4 corner Ø6 bars at 222 c/c, 5 stirrups Ø6 @ 100, 135° hooks, 240 outside
+  "Mock-up cage C4 (test)": { ...COL, element: "C4 (mock-up)", bar_diameter_mm: 6, bar_count: 2, column_mm: [300, 300],
+    tie_diameter_mm: 6, tie_spacing_mm: { end: 100, middle: 100 } },
   "Mock-up mat MS1 (test)": { kind: "mat", element: "Mat (mock-up)", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5, ...TOL },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
@@ -53,7 +54,7 @@ const COLUMN_STEPS = [
 ];
 let STEPS = COLUMN_STEPS;
 
-const state = { chosen: false, preset: "Mock-up column MC1 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
+const state = { chosen: false, preset: "Mock-up cage C4 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
 
 // Opened from a project's check page ("Walk round instead"): use that column's schedule, face, zone and project
 const HAND = (() => { try { return JSON.parse(sessionStorage.getItem("ce-walk") || "null"); } catch { return null; } })();
