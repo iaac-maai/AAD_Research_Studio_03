@@ -244,8 +244,24 @@ def check_spacing(bars, s, mm, laps=frozenset()):
         else:
             detail = f"gap of {gap} mm, scheduled {sp:g} ± {tol:g} mm"
         out.append({**_item("spacing", "fail", detail, gap, sp, (a["ids"][0], b["ids"][0])),
-                    "between": [a["n"], b["n"]], "side": where["side"]})
+                    "between": [a["n"], b["n"]], "side": where["side"], "last": where["list"][-1]["n"]})
     return out or [_item("spacing", "pass", f"{len(found)} gaps, all {sp:g} ± {tol:g} mm")]
+
+
+def directions(bars, s) -> list[list]:
+    """A mat's bars split by the way they run: the biggest group of parallel bars first, then the rest that run
+    together the other way. Averaging every angle at once would mix the two ways of a mat into nonsense."""
+    left = [b for b in bars if b.get("angle_deg") is not None]
+    out = []
+    while left and len(out) < 2:
+        best = max(left, key=lambda b: sum(_angle_gap(o["angle_deg"], b["angle_deg"]) <= s["parallel_deg"]
+                                           for o in left))
+        group = [o for o in left if _angle_gap(o["angle_deg"], best["angle_deg"]) <= s["parallel_deg"]]
+        if len(group) < 2:
+            break
+        out.append(group)
+        left = [o for o in left if o not in group]
+    return out
 
 
 def _main_angle(angles):
@@ -490,19 +506,25 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
     else:
         laps = check_laps(bars, s, mm) if s.get("kind") != "mat" else []  # a mat's meshes cross, they don't lap
         pairs = frozenset(tuple(i["track_ids"]) for i in laps)
-        items += (check_count(bars, s, pairs, mm) + check_diameter(bars, s, mm, source)
-                  + check_spacing(bars, s, mm, pairs))
+        # a mat runs both ways: count and space each way on its own; a column face has one layer
+        ways = directions(bars, s) if s.get("kind") == "mat" else [bars]
+        items += check_diameter(bars, s, mm, source)
+        for way in ways or [bars]:
+            items += check_count(way, s, pairs, mm) + check_spacing(way, s, mm, pairs)
         if s.get("kind") != "mat":  # a slab or footing mat has no ties and no tie hooks: those rules are for cages
             if s.get("tie_spacing_mm"):  # ties are checked only when the schedule asks for them
                 items += check_ties(dets, bars, s, mm, limits, zone)
             items += check_hooks(dets, s, mm, limits)
         items += laps
     items = [too_close(i, s, source) for i in items]
-    where = positions(bars, s, mm, pairs) if mm is not None else None
-    if where:  # every bar a check names, as the worker counts it: "the 3rd bar from the left"
+    # every bar a check names, as the worker counts it: "the 3rd bar from the left"
+    for way in ((directions(bars, s) if s.get("kind") == "mat" else [bars]) if mm is not None else []):
+        where = positions(way, s, mm, pairs)
+        if not where:
+            continue
         number = {t: p["n"] for p in where["list"] for t in p["ids"]}
         for i in items:
-            if "between" not in i and any(t in number for t in i["track_ids"]):
+            if "between" not in i and "places" not in i and any(t in number for t in i["track_ids"]):
                 i["places"] = [number[t] for t in i["track_ids"] if t in number]
                 i["side"] = where["side"]
     faults = [i for i in items if i["status"] == "fail"]

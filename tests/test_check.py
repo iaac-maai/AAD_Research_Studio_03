@@ -222,3 +222,48 @@ def test_mat_double_mesh_joins_only_close_bars():
     moved = [bar(i, x, width=8) for i, x in enumerate([100, 118, 205, 250, 268])]  # a bar 30 mm off its place
     r2 = run(capture(moved), sched)
     assert "fail" in statuses(r2, "spacing")
+
+
+def hbar(tid, y, width=6, length=760, x0=60):
+    """A horizontal bar outline at y (px): the other way of a mat."""
+    p = [[x0, y - width / 2], [x0 + length, y - width / 2], [x0 + length, y + width / 2], [x0, y + width / 2]]
+    xs, ys = [q[0] for q in p], [q[1] for q in p]
+    return record(tid, "bar", 0.9, (min(xs), min(ys), max(xs), max(ys)), 1.0, p)
+
+
+MAT = {"element": "MS1", "kind": "mat", "bar_diameter_mm": 6, "bar_count": 5, "bar_spacing_mm": 150}
+XS = [100, 250, 400, 550, 700]
+
+
+def mat(extra=(), move=None):
+    """Frank's mat from above: two meshes, both ways, each top bar 18 mm beside its bottom bar."""
+    xs = [x + (move[1] if move and i == move[0] else 0) for i, x in enumerate(XS)]
+    dets = [bar(i, x, width=6) for i, x in enumerate(xs)] + [bar(10 + i, x + 18, width=6) for i, x in enumerate(xs)]
+    dets += [hbar(20 + i, y - 20) for i, y in enumerate(XS)] + [hbar(30 + i, y - 2) for i, y in enumerate(XS)]
+    dets += [bar(40 + k, x, width=6) for k, x in enumerate(extra)]
+    return capture(dets)
+
+
+def test_mat_as_built_passes_both_ways():
+    r = run(mat(), MAT)
+    assert r["faults"] == 0, r["fixes"]
+    assert len([c for c in r["checks"] if c["check"] == "bar_count"]) == 2  # each way counted
+
+
+def test_mat_extra_bar_in_a_space_says_remove_it():
+    r = run(mat(extra=[325]), MAT)  # a 6th bar halfway between the 2nd and 3rd
+    assert r["fixes"][0] == ("Remove the 3rd bar from the left of the photo: it is an extra bar, between two bars "
+                             "that are already 150 mm apart (the drawing has 150 mm).")
+    assert r["fix_ids"][0] == [40] and len(r["fixes"]) == 1
+
+
+def test_mat_extra_bar_outside_says_remove_it():
+    r = run(mat(extra=[790]), MAT)  # a 6th bar 72 mm past the last pair
+    assert r["fixes"][0].startswith("Remove the 6th bar from the left of the photo: it is an extra bar")
+    assert len(r["fixes"]) == 1
+
+
+def test_mat_bar_out_of_place_says_how_far_to_move_it():
+    r = run(mat(move=(2, 50)), MAT)  # the middle bar pair 50 mm to the right
+    assert r["fixes"] == ["Move the 3rd bar from the left of the photo 50 mm to the left, then check with a tape "
+                          "(gaps 200 and 100 mm, should be 150 mm)."]

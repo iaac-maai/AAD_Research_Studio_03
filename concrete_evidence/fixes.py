@@ -135,6 +135,18 @@ def instructions(result: dict, with_ids: bool = False) -> list:
     if gap:  # the gap line already says where to add the bar, so the bare count line would repeat it
         fails = [i for i in fails if not (i["check"] == "bar_count" and i["measured"] < i["expected"])]
     out, skip = [], set()
+    extra = any(i["check"] == "bar_count" and i["measured"] > i["expected"] for i in fails)
+    for k, item in enumerate(fails):  # an extra bar first: it is the one thing to take out
+        if k in skip:
+            continue
+        nxt = fails[k + 1] if k + 1 < len(fails) else None
+        gone = _extra_bar(item, nxt, extra)
+        if gone:
+            out.append(gone)
+            skip |= {k, k + 1} if nxt is not None and gone[2] else {k}
+    if any(k in skip for k in range(len(fails))):  # the remove line says it: no "count by hand" line as well
+        skip |= {k for k, i in enumerate(fails) if i["check"] == "bar_count" and i["measured"] > i["expected"]}
+    out = [(t, ids) for t, ids, _ in out]
     for k, item in enumerate(fails):
         if k in skip:
             continue
@@ -174,3 +186,29 @@ def _shifted_bar(a: dict, b: dict | None) -> tuple[str, list] | None:
     bar_id = a["track_ids"][a["between"].index(n)]
     return (f"Move {_bar(n, side)} {off:g} mm {_away(side, forward)}, then check with a tape "
             f"(gaps {m1:g} and {m2:g} mm, should be {e:g} mm).", [bar_id])
+
+
+def _extra_bar(a: dict, b: dict | None, extra: bool) -> tuple[str, list, bool] | None:
+    """A bar too many. Put in the middle of a space, it makes two short gaps side by side that add up to one
+    spacing; put outside the last bar, it makes one short gap at the edge. Either way: remove that bar.
+    Returns (text, its track id, whether it used b too)."""
+    if not extra or a["check"] != "spacing" or "between" not in a:
+        return None
+    e = a.get("expected")
+    if (b and b["check"] == "spacing" and "between" in b and b.get("expected") == e
+            and len(set(a["between"]) & set(b["between"])) == 1):
+        m1, m2 = a["measured"], b["measured"]
+        if m1 < e and m2 < e and abs(m1 + m2 - e) <= 0.35 * e:
+            n = (set(a["between"]) & set(b["between"])).pop()
+            bar_id = a["track_ids"][a["between"].index(n)]
+            return (f"Remove {_bar(n, a['side'])}: it is an extra bar, between two bars that are already "
+                    f"{m1 + m2:g} mm apart (the drawing has {e:g} mm).", [bar_id], True)
+    m = a["measured"]
+    if m < 0.75 * e:  # one short gap at the edge of the mat: the outer bar is the extra one
+        lo, hi = a["between"]
+        if lo == 1 or hi == a.get("last"):
+            n = lo if lo == 1 else hi
+            bar_id = a["track_ids"][a["between"].index(n)]
+            return (f"Remove {_bar(n, a['side'])}: it is an extra bar, only {m:g} mm from the next one "
+                    f"(the drawing has {e:g} mm).", [bar_id], False)
+    return None
