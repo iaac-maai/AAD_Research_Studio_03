@@ -454,12 +454,18 @@ async function finish() {
 }
 
 // ---------- 4. The answer ----------
+// The action verbs (move, remove, check, replace...) stand out, so a worker sees what to do at a glance.
+const DO = /\b(remove|move|check|replace|swap|add|measure|count|re-bend|bend|ask)\b/gi;
+function keyWords(text) {
+  return `<span>${escapeHtml(text).replace(DO, '<b class="kw-do">$1</b>')}</span>`; // one flex item next to the number
+}
+
 async function showResult(r) {
   show("result");
   $("verdict").className = `verdict ${r.light.colour}`;
   $("headline").textContent = r.light.headline;
   $("acts").innerHTML = "";
-  for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { textContent: a }));
+  for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { innerHTML: keyWords(a) }));
   const flags = [...r.integrity.flags, ...r.retake.map((x) => `retake ${x}`)];
   $("engineer").hidden = !flags.length;
   $("flags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
