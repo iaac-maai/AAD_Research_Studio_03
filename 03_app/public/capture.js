@@ -539,7 +539,7 @@ $("forget").onclick = () => {
   render();
 };
 $("take").onclick = () => take();
-$("skip").onclick = () => { state.step++; nextStep(); };
+$("skip") && ($("skip").onclick = () => { state.step++; nextStep(); });
 $("again").onclick = () => {
   render(); show("setup");
 };

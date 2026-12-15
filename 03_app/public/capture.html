@@ -61,6 +61,8 @@
       </div>
 
       <button class="cap-go" id="start">Looks right · Step 2</button>
+      <label class="cap-opt cap-upload" for="pick"><span aria-hidden="true">📁</span> Or upload a photo from the phone</label>
+      <input id="pick" type="file" accept="image/jpeg,image/png,image/heic,image/webp" hidden>
     </div>
 
     <label class="cap-label" for="preset">No drawing to hand? Use a Eurocode reference</label>
@@ -69,8 +71,6 @@
     <details class="cap-more">
       <summary>More</summary>
       <label class="cap-toggle"><input type="checkbox" id="speak" checked> Read the steps out loud</label>
-      <label class="quiet cap-pick" for="pick">No camera? Pick 2–4 photos (front first)</label>
-      <input id="pick" type="file" accept="image/jpeg,image/png" multiple hidden>
       <a class="quiet cap-pick" href="/check.html">One photo, with the full schedule form</a>
       <button class="quiet cap-pick" id="forget" type="button" hidden>Forget my drawings</button>
     </details>
@@ -88,7 +88,7 @@
     <p class="cap-step" id="step"></p>
     <div class="cap-row">
       <button class="cap-go" id="take"><span aria-hidden="true">📷</span> Photo</button>
-      <button class="quiet" id="skip">Skip</button>
+<label class="quiet" for="pick">Upload instead</label>
     </div>
     <p class="muted cap-note" id="compass"></p>
   </section>
