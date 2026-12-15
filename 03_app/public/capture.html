@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=12">
-  <link rel="stylesheet" href="/capture.css?v=29">
+  <link rel="stylesheet" href="/capture.css?v=36">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -80,27 +80,29 @@
       <p class="muted cap-note" id="read-src"></p>
       <p class="cap-note cap-missing" id="read-missing" hidden></p>
 
-      <p class="cap-label">Main bar size · hold a real bar to the screen</p>
+      <p class="cap-label">Bar size · hold a real bar to it</p>
       <div class="chips sizes" id="bar"></div>
       <!-- A second size, when the photo has two: a mat's cross bars, or a column's stirrups -->
+      <div class="size-links">
       <button class="quiet cap-add2" id="add2" type="button">+ Add a second bar size</button>
       <p class="bar2-line" id="bar2-box" hidden>
         <span id="bar2-label">Cross bars</span><span class="chips bar2" id="bar2"></span><button class="quiet" id="rm2" type="button" aria-label="Remove the second size">×</button>
       </p>
       <details class="cap-true" id="true-size">
-        <summary>Sizes not true? Match a 1 € coin</summary>
+        <summary>Not true? Match a 1 € coin</summary>
         <p class="cap-note">Lay a 1 € coin on the circle and slide until they are the same size. The phone remembers.</p>
         <div class="cap-coin" id="coin"></div>
         <input type="range" id="coin-fit" min="0.6" max="1.6" step="0.01" aria-label="Circle size">
       </details>
+      </div>
 
       <div id="column-only">
         <p class="cap-label" id="count-label">Bars in the column (as on the drawing)</p>
         <div class="chips" id="count"></div>
       </div>
 
-      <button class="cap-go" id="start" type="button">Looks right · Step 2: Point</button>
-      <p class="cap-or"><span id="start-sub">One photo of a side</span> · <label class="cap-link" for="pick">or upload a photo of the cage</label></p>
+      <button class="cap-go" id="start" type="button">Looks right · Point</button>
+      <p class="cap-or"><span id="start-sub" hidden></span><label class="cap-link" for="pick">or upload a photo of the cage</label></p>
       <input id="pick" type="file" accept="image/jpeg,image/png,image/heic,image/webp" hidden>
       <button class="quiet cap-back" id="redo" type="button">← Another drawing</button>
     </div>
@@ -173,7 +175,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=19"></script>
+  <script type="module" src="/capture.js?v=32"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });

@@ -188,3 +188,21 @@ label.cap-label { display: block; }
 .cap-sub { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; text-transform: none; margin: 6px 0 4px; }
 .cap-or { margin: 10px 0 0; font: 500 11px var(--mono, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #666); }
 .cap-or .cap-link { color: var(--ink); text-decoration: underline; cursor: pointer; }
+
+/* Check the drawing fits one phone screen: tighter circles and spacing */
+#read .sizes button { min-height: 0; min-width: 0; padding: 6px 4px 5px; gap: 3px; }
+#read .sizes button span { font-size: 11px; }
+#read .sizes button[aria-pressed="true"]::after { width: 14px; height: 14px; top: 4px; right: 4px; }
+#read .cap-sum { font-size: 15px; line-height: 1.35; padding: 10px 12px; }
+#read .cap-label { margin-top: 10px; }
+#read .cap-note:empty { display: none; }
+#read .cap-add2 { min-height: 32px; margin: 4px 0 0; }
+#read .cap-true summary { padding: 4px 0; }
+#read .read-ok { margin-bottom: 4px; }
+#read #read-what { display: none; } /* the green tick above already says where the detail came from */
+#read .size-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 4px; }
+#read .size-links .bar2-line { flex-basis: 100%; order: -1; }
+#read .size-links .cap-true[open] { flex-basis: 100%; }
+#read .cap-true { margin: 0; }
+#read .size-links .cap-add2 { display: inline-block; margin: 0; }
+#read #count button { min-height: 40px; }
