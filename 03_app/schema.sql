@@ -90,3 +90,23 @@ CREATE TABLE IF NOT EXISTS project_checks (
   column_id   TEXT REFERENCES columns (id)
 );
 CREATE INDEX IF NOT EXISTS idx_project_checks_project ON project_checks (project_id);
+
+-- Accounts: a customer signs up with name, email and password. The password is never stored, only a PBKDF2 hash
+-- with its own salt. The team password (APP_PASSWORD secret) still works next to these.
+CREATE TABLE IF NOT EXISTS users (
+  id          TEXT PRIMARY KEY,
+  email       TEXT NOT NULL UNIQUE,            -- lower case
+  name        TEXT NOT NULL,
+  salt        TEXT NOT NULL,                   -- 16 random bytes, hex
+  pass_hash   TEXT NOT NULL,                   -- PBKDF2-SHA256, 100 000 rounds, hex
+  created_at  TEXT NOT NULL
+);
+
+-- One row per signed-in phone. The cookie holds a random token; only its SHA-256 is stored here.
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash  TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users (id),
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);

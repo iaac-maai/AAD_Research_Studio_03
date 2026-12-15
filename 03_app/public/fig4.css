@@ -66,3 +66,10 @@ button.go.alt { border-color: var(--line-2); }
 .tile .back, .tile .front { border-radius: var(--r); }
 .tile .front { box-shadow: var(--lift); }
 .tile.dark { --front: #131313; --back: #262626; }
+
+/* Login: create account / sign in / team password */
+.auth form { display: grid; gap: 6px; }
+.auth form[hidden] { display: none; }
+.auth label { margin-top: 8px; }
+.auth .switch { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); }
+.auth .switch a { color: var(--blue); }

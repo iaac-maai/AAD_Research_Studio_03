@@ -17,16 +17,41 @@
 </head>
 <body class="login">
   <main class="login-wrap">
-    <span class="mini">Team only · Before the pour</span>
+    <span class="mini">Before the pour</span>
     <h1 class="login-word">CONCRETE<br>EVIDENCE</h1>
     <div class="login-row">
       <p class="lede">A rebar check built on evidence. One photo, one check, one signature.</p>
-      <form method="post" action="/api/login">
-        <label for="password">Team password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
-        <p id="wrong" class="error" hidden>That password isn't right. Try again.</p>
-        <button class="go" type="submit"><span>Sign in</span><span aria-hidden="true">→</span></button>
-      </form>
+      <div class="auth">
+        <form id="f-new" method="post" action="/api/signup">
+          <label for="n-name">Your name</label>
+          <input id="n-name" name="name" autocomplete="name" required>
+          <label for="n-email">Email</label>
+          <input id="n-email" name="email" type="email" autocomplete="email" required>
+          <label for="n-pass">Password (8 characters or more)</label>
+          <input id="n-pass" name="password" type="password" autocomplete="new-password" minlength="8" required>
+          <p data-msg="taken" class="error" hidden>That email already has an account. Sign in instead.</p>
+          <p data-msg="short" class="error" hidden>The password needs 8 characters or more.</p>
+          <p data-msg="bad" class="error" hidden>Check your name and email.</p>
+          <button class="go" type="submit"><span>Create account</span><span aria-hidden="true">→</span></button>
+          <p class="switch">Have an account? <a href="?in=1">Sign in</a></p>
+        </form>
+        <form id="f-in" method="post" action="/api/login" hidden>
+          <label for="i-email">Email</label>
+          <input id="i-email" name="email" type="email" autocomplete="email" required>
+          <label for="i-pass">Password</label>
+          <input id="i-pass" name="password" type="password" autocomplete="current-password" required>
+          <p data-msg="wrong" class="error" hidden>That email or password isn't right. Try again.</p>
+          <button class="go" type="submit"><span>Sign in</span><span aria-hidden="true">→</span></button>
+          <p class="switch">New here? <a href="?">Create an account</a> · <a href="?team=1">Team password</a></p>
+        </form>
+        <form id="f-team" method="post" action="/api/login" hidden>
+          <label for="password">Team password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <p data-msg="wrong" class="error" hidden>That password isn't right. Try again.</p>
+          <button class="go" type="submit"><span>Sign in</span><span aria-hidden="true">→</span></button>
+          <p class="switch"><a href="?">Create an account</a> · <a href="?in=1">Sign in with email</a></p>
+        </form>
+      </div>
     </div>
   </main>
   <footer class="foot">
@@ -34,7 +59,17 @@
     <span>Catch it before you cast it.</span>
   </footer>
   <script>
-    if (new URLSearchParams(location.search).has("wrong")) document.getElementById("wrong").hidden = false;
+    // Which form: create account (default), ?in=1 sign in, ?team=1 team password; ?new=1 comes back to create
+    const q = new URLSearchParams(location.search);
+    const id = q.has("team") ? "f-team" : q.has("in") || (q.has("wrong") && !q.has("new")) ? "f-in" : "f-new";
+    for (const f of document.querySelectorAll(".auth form")) f.hidden = f.id !== id;
+    const shown = document.getElementById(id);
+    for (const m of shown.querySelectorAll("[data-msg]")) m.hidden = !q.has(m.dataset.msg);
+    shown.querySelector("input").focus();
+    // The name greets them on the home screen and fills "reviewer" on the check screen
+    document.getElementById("f-new").addEventListener("submit", () => {
+      try { localStorage.setItem("ce-reviewer", document.getElementById("n-name").value.trim()); } catch { /* fine */ }
+    });
   </script>
 </body>
 </html>

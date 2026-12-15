@@ -1,8 +1,9 @@
 // Runs before EVERY request: the password gate, checked on the server.
-// Without the right cookie a visitor only gets the login page and the login API.
+// Without the right cookie (team password or a customer account) a visitor only gets the login page and its APIs.
+import { sessionUser } from "../lib/accounts.js";
 
 // The icons are public too, so the sign-in page and a phone's home screen can show them
-const PUBLIC_PATHS = ["/login", "/login.html", "/api/login", "/style.css", "/fig4.css", "/favicon.ico", "/icon.svg",
+const PUBLIC_PATHS = ["/login", "/login.html", "/api/login", "/api/signup", "/style.css", "/fig4.css", "/favicon.ico", "/icon.svg",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"];
 
 export async function onRequest(context) {
@@ -16,6 +17,11 @@ export async function onRequest(context) {
   const cookie = request.headers.get("Cookie") || "";
   const token = cookie.match(/(?:^|;\s*)auth=([a-f0-9]+)/)?.[1];
   if (env.APP_PASSWORD && token && token === (await authToken(env.APP_PASSWORD))) {
+    return next();
+  }
+
+  // A customer account (lib/accounts.js)
+  if (await sessionUser(env.DB, request)) {
     return next();
   }
 
