@@ -186,3 +186,5 @@ label.cap-label { display: block; }
 #rm2 { min-height: 32px; padding: 0 6px; font: 600 16px var(--font); }
 /* "Check the drawing" sits inside Snap, so it is a quieter heading than the three step titles */
 .cap-sub { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; text-transform: none; margin: 6px 0 4px; }
+.cap-or { margin: 10px 0 0; font: 500 11px var(--mono, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #666); }
+.cap-or .cap-link { color: var(--ink); text-decoration: underline; cursor: pointer; }

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=12">
-  <link rel="stylesheet" href="/capture.css?v=28">
+  <link rel="stylesheet" href="/capture.css?v=29">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -99,11 +99,8 @@
         <div class="chips" id="count"></div>
       </div>
 
-      <p class="cap-label" id="next-label">Looks right? Step 2 · point at the cage</p>
-      <div class="cap-cards">
-        <button class="cap-card" id="start" type="button"><img src="/icons/camera.svg" alt="" aria-hidden="true"><b>Camera</b><small id="start-sub">One photo of a side</small></button>
-        <label class="cap-card" for="pick"><img src="/icons/upload.svg" alt="" aria-hidden="true"><b>Upload</b><small>A photo of the cage on the phone</small></label>
-      </div>
+      <button class="cap-go" id="start" type="button">Looks right · Step 2: Point</button>
+      <p class="cap-or"><span id="start-sub">One photo of a side</span> · <label class="cap-link" for="pick">or upload a photo of the cage</label></p>
       <input id="pick" type="file" accept="image/jpeg,image/png,image/heic,image/webp" hidden>
       <button class="quiet cap-back" id="redo" type="button">← Another drawing</button>
     </div>
