@@ -153,6 +153,11 @@ function choose(name, how = "") {
   const p = PRESETS[name];
   Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count });
   $("read-what").textContent = how || "Saved drawing";
+  // the green confirmation at the top of "Check the drawing": what came in, and the element's mark
+  const kind = /^Read from/.test(how) ? "Drawing read" : how === "Reference detail" ? "Reference loaded" : "Drawing loaded";
+  $("read-ok-text").textContent = kind;
+  $("read-ok-val").textContent = p.element ? `· ${String(p.element).replace(/^Column\s+/i, "")}` : "";
+  const ok = $("read-ok"); ok.classList.remove("in"); void ok.offsetWidth; ok.classList.add("in"); // replay the tick
 }
 
 function render() {

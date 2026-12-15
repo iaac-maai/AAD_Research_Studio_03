@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/capture.css?v=11">
+  <link rel="stylesheet" href="/capture.css?v=12">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -65,6 +65,11 @@
 
     <!-- Then its own page: confirm what was read from the drawing -->
     <div id="read" hidden>
+      <!-- The drawing is in: a small green tick and a readout line, like the corner readout on an anatomy plate -->
+      <p class="read-ok" id="read-ok" role="status">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M5.8 10.4 8.7 13.2 14.4 7.3"/></svg>
+        <span id="read-ok-text">Drawing read</span><span class="read-ok-val" id="read-ok-val"></span>
+      </p>
       <h1>Check the drawing</h1>
       <p class="cap-label" id="read-what">Read from the drawing</p>
       <p class="cap-sum cap-big" id="sum"></p>
@@ -159,7 +164,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=9"></script>
+  <script type="module" src="/capture.js?v=12"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });
