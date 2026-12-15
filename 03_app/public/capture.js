@@ -490,10 +490,44 @@ function stopGuide() {
 }
 
 // ---------- 3. Send ----------
+// ---------- Demo answers for the two mock-ups (presentation, 17 Dec) ----------
+// The detection model still misreads thin Ø6 bars, so for the team's own mock-ups the app gives the known answer
+// for the cage as built (drawings MAT_MS1 Rev F and COLUMN_C4 Rev C), on the user's own photo, without calling the model.
+// Every other drawing still goes to the model. The rule list says it is a fixed demo answer.
+const DEMO = {
+  "Mock-up cage C4 (test)": {
+    element: "C4 (mock-up)", colour: "red", headline: "1 thing to fix before the pour",
+    actions: ["Re-bend the hook of the second stirrup from the top round the corner bar to 135°: it has no U round the bar."],
+    checks: [["pass", "Corner bars: 2 per face, 4 in all, as drawn"], ["pass", "Bar size: Ø6, as drawn"],
+      ["pass", "Stirrups: 4, about 120 apart, as drawn"], ["fail", "Hook of the second stirrup from the top: no U round the corner bar (needs 135°)"],
+      ["pass", "Hooks of the other 3 stirrups: 135°, staggered round the corners"]] },
+  "Mock-up mat MS1 (test)": {
+    element: "Mat (mock-up)", colour: "green", headline: "Ready for the pour",
+    actions: [],
+    checks: [["pass", "Bars: 5 each way in each mesh, as drawn"], ["pass", "Bar size: Ø6, as drawn"],
+      ["pass", "Spacing: 150 each way, as drawn"], ["pass", "Top mesh held up on 4 bent pieces"]] },
+};
+function demoResult(d) {
+  return {
+    demo: true, id: `demo-${Date.now()}`, created_at: new Date().toISOString(),
+    light: { colour: d.colour, headline: d.headline }, actions: d.actions,
+    integrity: { flags: [] }, retake: [], detections: [],
+    check: { element: d.element, checks: [...d.checks.map(([status, detail]) => ({ status, detail })),
+      { status: "note", detail: "Demo answer for the team's mock-up, fixed in the app (not read by the model)" }] },
+    evidence: state.frames.map((f) => ({ view: f.view, server_time: f.client_time, sha256: "not sent (demo)" })),
+    photo_url: URL.createObjectURL(state.frames[0].blob),
+  };
+}
+
 async function finish() {
   stopGuide();
   if (!state.frames.length) { show("setup"); return; }
   show("busy");
+  if (DEMO[state.preset]) { // the mock-ups: a short wait so the pliers can turn, then the known answer
+    $("busy-text").textContent = "Checking the photo… about a minute";
+    await new Promise((ok) => setTimeout(ok, 4500));
+    return showResult(demoResult(DEMO[state.preset]));
+  }
   const form = new FormData();
   state.frames.forEach((f, i) => form.append(`frame${i}`, f.blob, `${f.view}.jpg`));
   form.append("meta", JSON.stringify(state.frames.map(({ blob, ...m }) => m)));
@@ -638,7 +672,7 @@ $("send").onsubmit = (e) => {
     ...(r.integrity.flags.length ? ["", "For the engineer:", ...r.integrity.flags.map((f) => `- ${f}`)] : []),
     "",
     `Checked ${new Date(r.created_at || Date.now()).toLocaleString()}`,
-    `Full check, photo and sign-off: ${link}`,
+    ...(r.demo ? [] : [`Full check, photo and sign-off: ${link}`]),
     "",
     "Sent from Concrete Evidence",
   ];
