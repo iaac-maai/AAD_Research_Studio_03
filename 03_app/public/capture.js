@@ -46,7 +46,12 @@ const TOLERANCES = { spacing_tol_mm: 25, diameter_tol_mm: 5, hook_tail_factor: 1
 const MAT_STEPS = [
   { view: "front", say: "Hold the phone above the mat, looking straight down. Fit the whole mat in the picture, then hold still." },
 ];
+// One photo of a column (15 Dec): measuring only ever used the front view, the extra views were for hooks only, and
+// on site you often can't walk round a cage. The walk-around steps stay below, off, for when the hook model improves.
 const COLUMN_STEPS = [
+  { view: "front", say: "Face a flat side of the cage, not a corner. Fit the whole cage in the picture, then hold still." },
+];
+const WALK_ROUND_STEPS = [
   { view: "front", say: "Stand in front of the cage. Fit the whole cage in the picture, then hold still." },
   { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
   { view: "side2", say: "Now walk round to the other side of the front. Hold still." },
@@ -180,7 +185,7 @@ function render() {
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
     : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
-  $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
+  $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: one photo of a side";
 }
 
 // ---------- Step 1: read the drawing (api/schedule-from-drawing); the person confirms or corrects ----------
@@ -434,7 +439,7 @@ async function finish() {
   if (HAND?.project) { form.append("project", HAND.project); form.append("column", HAND.column || ""); }
   const started = Date.now();
   for (let attempt = 1; ; attempt++) {
-    $("busy-text").textContent = attempt === 1 ? `Checking ${state.frames.length} views…`
+    $("busy-text").textContent = attempt === 1 ? (state.frames.length === 1 ? "Checking the photo… about a minute" : `Checking ${state.frames.length} views…`)
       : "The model is waking up, about one minute. Still trying…";
     if (attempt === 2) say("The model is waking up. About one minute.");
     try {
