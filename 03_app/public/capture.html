@@ -42,8 +42,8 @@
 
   <!-- Step 1 of 3: the drawing. A photo of it is read (api/schedule-from-drawing), the person confirms -->
   <section id="setup" class="cap-screen">
-    <header class="cap-top"><a class="brand" href="/capture?intro" aria-label="Concrete Evidence, back to the start"><span class="brand-logo" aria-hidden="true"><img class="brand-c" src="/icons/c-mark.svg" alt=""></span></a><a class="quiet" href="/">Projects</a></header>
-    <p class="eyebrow"><span>Step 1 of 3 · Snap</span><span id="progress"></span></p>
+    <header class="cap-top"><a class="brand" href="/capture?intro" aria-label="Concrete Evidence, back to the start"><span class="brand-logo" aria-hidden="true"><img class="brand-c" src="/icons/c-mark.svg" alt=""></span></a></header>
+    <p class="eyebrow"><span>Step 1 of 3 · Snap</span></p>
 
     <!-- Snap: add the drawing (or pick a reference) -->
     <div id="snap">
@@ -198,7 +198,6 @@
       <ul id="evidence" class="mono"></ul>
     </details>
     <button class="cap-go" id="finish" type="button">Done</button>
-    <div class="cap-row"><a class="quiet" id="review" href="/check.html#history">Review every rule</a></div>
   </section>
 
   <!-- 5. Done: the job is finished, send it to the engineer (Eleni: the user needs closure), then check another -->
@@ -215,7 +214,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=49"></script>
+  <script type="module" src="/capture.js?v=50"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });

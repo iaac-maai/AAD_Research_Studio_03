@@ -291,16 +291,6 @@ async function readDrawing(input) {
 $("drawing").onchange = () => readDrawing($("drawing"));
 $("drawing-file").onchange = () => readDrawing($("drawing-file"));
 
-async function progress() {
-  try {
-    const rows = await (await fetch("/api/checks")).json();
-    const today = new Date().toISOString().slice(0, 10);
-    const t = rows.filter((r) => String(r.created_at).startsWith(today));
-    const faults = t.reduce((n, r) => n + (r.faults || 0), 0);
-    $("progress").textContent = `Today: ${t.length} checked · ${faults} fault${faults === 1 ? "" : "s"} open`;
-  } catch { /* offline: no strip */ }
-}
-
 // ---------- voice ----------
 function say(text) {
   if (!$("speak").checked || !("speechSynthesis" in window)) return;
@@ -543,10 +533,8 @@ async function showResult(r) {
   $("flags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
   $("rules").innerHTML = (r.check.checks || []).map((c) => `<li>${c.status.toUpperCase()} · ${escapeHtml(c.detail)}</li>`).join("");
   $("evidence").innerHTML = r.evidence.map((e) => `<li>${e.view} · ${e.server_time} · sha256 ${e.sha256}</li>`).join("");
-  $("review").href = `/check.html?check=${encodeURIComponent(r.id)}` +
-    (HAND?.project ? `&project=${encodeURIComponent(HAND.project)}` : "");
+  // no link to past checks: the app shows only this check (projects list removed)
   say(`${r.light.headline}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
-  progress();
   state.last = r;
 
   const img = new Image();
@@ -649,7 +637,6 @@ $("send").onsubmit = (e) => {
   $("done-text").textContent = `The report to ${to} is open in your email app: press send there. The check is saved.`;
 };
 render();
-progress();
 fetch("/api/wake").catch(() => {}); // start the model server waking while the worker sets up
 
 // Checking: start the wire's tightening with the pliers' twist each time the page shows, and keep it still for reduced motion
