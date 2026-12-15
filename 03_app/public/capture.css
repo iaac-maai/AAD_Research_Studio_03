@@ -277,3 +277,8 @@ label.cap-label { display: block; }
 @media (prefers-reduced-motion: reduce) { .tp { animation: none; } }
 .tp-split { fill: none; stroke: #26262a; stroke-width: .7; } /* the two jaws meet here */
 #busy .tie { width: 220px; height: 220px; }
+/* twist like tying a bar: three quick turns round the pliers' own length, then a short rest */
+.tp { animation: none; }
+#busy .tie { transform-origin: 50% 50%; animation: tp-twist 2.4s cubic-bezier(.45,0,.25,1) infinite; }
+@keyframes tp-twist { 0% { transform: perspective(700px) rotateY(0deg); } 70%, 100% { transform: perspective(700px) rotateY(1080deg); } }
+@media (prefers-reduced-motion: reduce) { #busy .tie { animation: none; } }
