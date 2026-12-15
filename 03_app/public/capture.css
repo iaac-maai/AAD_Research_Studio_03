@@ -251,3 +251,18 @@ label.cap-label { display: block; }
 #guide .cam-note { margin: 10px 0 0; font: 500 11px var(--font); text-align: center; opacity: .75; }
 #guide .cam-note:empty { display: none; }
 #guide .cam-side svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+/* a one-second wash over the camera: yellow = not clear, green = readable and taken */
+#guide .cam-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+#guide .cam-flash.bad { background: var(--warn, #f2b705); animation: cam-wash 1s ease-out; }
+#guide .cam-flash.good { background: var(--ok, #1f8a4c); animation: cam-blink .7s ease-out; }
+@keyframes cam-wash { 0% { opacity: 0; } 15% { opacity: .38; } 70% { opacity: .3; } 100% { opacity: 0; } }
+@keyframes cam-blink { 0% { opacity: 0; } 12% { opacity: .5; } 100% { opacity: 0; } }
+/* Point finished: the same green tick pill as "Drawing read", on the camera */
+#guide .cam-done { position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
+  white-space: nowrap; color: #fff; background: rgba(0,0,0,.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-shadow: none; }
+#guide .cam-done.in { opacity: 1; }
+#guide .cam-done svg circle { stroke: var(--ok-on-dark, #6fdc8c); }
+#guide .cam-done svg path { stroke: var(--ok-on-dark, #6fdc8c); }
+#guide .cam-done .read-ok-val { color: rgba(255,255,255,.8); }
+#guide .cam-done { font-size: 14px; padding: 10px 16px 10px 12px; gap: 10px; border-color: var(--ok-on-dark, #6fdc8c); }
+#guide .cam-done svg { width: 26px; height: 26px; }

@@ -396,6 +396,14 @@ function angleOk() {
   return { ok: true, hint: `${Math.round(a)}° round: good` };
 }
 
+// A one-second wash of colour over the camera: yellow when the picture is not clear, green when it is taken
+let unclear = 0, lastFlash = 0;
+function flash(kind) {
+  const el = $("cam-flash");
+  el.className = "cam-flash"; void el.offsetWidth; el.className = `cam-flash ${kind}`;
+  lastFlash = Date.now();
+}
+
 function tick() {
   const s = stats();
   if (!s) return;
@@ -410,6 +418,9 @@ function tick() {
   else if (s.sharp < MIN_SHARP) hint = hint || "Hold still, or come a little closer";
   const good = a.ok && s.light >= 40 && s.sharp >= MIN_SHARP && s.move < 6;
   steady = good ? steady + 1 : 0;
+  const clear = s.light >= 40 && s.sharp >= MIN_SHARP;
+  unclear = clear ? 0 : unclear + 1;
+  if (unclear === 3 && Date.now() - lastFlash > 2500) flash("bad"); // unclear for about a second
   $("hint").textContent = hint || (good ? "Hold it…" : "Hold still");
   $("meter").style.width = `${Math.min(100, (steady / STEADY_SAMPLES) * 100)}%`;
   $("compass").textContent = state.heading === null ? "No compass on this device: tap Photo at each view."
@@ -418,7 +429,19 @@ function tick() {
 }
 
 async function take(sharp = null) {
+  if (sharp === null) { // tapped by hand: check this frame first
+    const s = stats();
+    if (s && (s.light < 40 || s.sharp < MIN_SHARP)) {
+      flash("bad"); buzz();
+      $("hint").textContent = s.light < 40 ? "Too dark to read: add light" : "Not clear: hold still and try again";
+      return;
+    }
+    sharp = s ? s.sharp : null;
+  }
   steady = -999; // no double shots while this one is saved
+  flash("good");
+  const done = state.step + 1 >= STEPS.length; // the last photo: say clearly that Point is finished
+  $("cam-done").classList.toggle("in", done);
   const v = $("video");
   const k = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
   const c = Object.assign(document.createElement("canvas"), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
@@ -435,7 +458,7 @@ async function take(sharp = null) {
     client_time: new Date().toISOString() });
   buzz(); say("Got it.");
   state.step++;
-  setTimeout(() => { steady = 0; nextStep(); }, 900);
+  setTimeout(() => { steady = 0; $("cam-done").classList.remove("in"); nextStep(); }, 900 + (state.step >= STEPS.length ? 900 : 0));
 }
 
 // 64-bit difference hash, same as concrete_evidence/views.py: survives resizing and re-saving
