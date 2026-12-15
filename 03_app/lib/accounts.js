@@ -1,7 +1,7 @@
 // Customer accounts: password hashing and sessions (users and sessions tables in schema.sql).
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-const SESSION_DAYS = 7;
+const SESSION_DAYS = 30; // a phone keeps its work for a month
 
 export function randomHex(bytes) {
   return hex(crypto.getRandomValues(new Uint8Array(bytes)));
@@ -50,4 +50,12 @@ export async function sessionUser(db, request) {
 export async function endSession(db, request) {
   const token = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)sess=([a-f0-9]{64})/)?.[1];
   if (token && db) await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+}
+
+// A guest account for a phone that opens the app without one: no email or password, just its own space
+export async function startGuest(db, request) {
+  const id = crypto.randomUUID();
+  await db.prepare("INSERT INTO users (id, email, name, salt, pass_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, `guest-${id}`, "Guest", randomHex(16), "guest", new Date().toISOString()).run();
+  return { id, cookie: await startSession(db, id, request) };
 }

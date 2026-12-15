@@ -16,6 +16,23 @@
   <link rel="stylesheet" href="/capture.css">
 </head>
 <body class="cap">
+  <!-- Intro: the logo appears, then step 1. Once per visit, not on "Check another". -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <img src="/icon.svg" alt="" class="splash-icon">
+    <div class="splash-word">CONCRETE<br>EVIDENCE</div>
+    <div class="splash-tag">Snap · Point · Fix</div>
+  </div>
+  <script>
+    (() => {
+      const el = document.getElementById("splash");
+      let seen = false;
+      try { seen = sessionStorage.getItem("ce-splash") === "1"; sessionStorage.setItem("ce-splash", "1"); } catch { /* fine */ }
+      if (seen) { el.remove(); return; }
+      setTimeout(() => el.classList.add("out"), 1600);
+      setTimeout(() => el.remove(), 2200);
+      el.onclick = () => el.remove(); // a tap skips it
+    })();
+  </script>
   <!-- Guided walk-around: logic in capture.js, look in capture.css (Akanksha's style.css tokens) -->
 
   <!-- Step 1 of 3: the drawing. A photo of it is read (api/schedule-from-drawing), the person confirms -->

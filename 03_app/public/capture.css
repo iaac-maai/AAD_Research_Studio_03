@@ -108,3 +108,14 @@ label.cap-label { display: block; }
 .cap-done .cap-tick { width: 96px; height: 96px; margin: 0 auto 20px; border-radius: 50%; background: var(--ok); color: #fff;
   font: 700 52px/96px var(--font); }
 .cap-done p { color: var(--ink-2); }
+
+/* Intro: the logo appears, holds, fades to step 1 */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 18px;
+  background: var(--dark); color: var(--on-dark); text-align: center; transition: opacity .6s ease; }
+.splash.out { opacity: 0; pointer-events: none; }
+.splash-icon { width: 72px; height: 72px; animation: splash-in .7s ease both; }
+.splash-word { font: 900 clamp(44px, 14vw, 96px)/.9 var(--font); letter-spacing: .04em; animation: splash-in .7s .15s ease both; }
+.splash-tag { font: 500 13px var(--mono, monospace); letter-spacing: .2em; text-transform: uppercase; color: var(--on-dark-muted);
+  animation: splash-in .7s .45s ease both; }
+@keyframes splash-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .splash-icon, .splash-word, .splash-tag { animation: none; } }
