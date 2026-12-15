@@ -309,3 +309,13 @@ body.login { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min
 /* In a project: its name above the schedule */
 .project-bar { display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; font-size: 15px; font-weight: 600; }
 .project-bar a { font-weight: 400; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Login: create account / sign in / team password */
+.auth form { display: grid; gap: 6px; }
+.auth form[hidden] { display: none; }
+.auth label { margin-top: 8px; }
+.auth .switch { margin: 12px 0 0; font-size: 14px; }
+.auth .switch a { color: inherit; text-decoration: underline; }
+
+/* Upload a photo instead of the camera */
+.cap-upload { display: flex; justify-content: center; gap: 8px; margin-top: 10px; padding: 14px; cursor: pointer; }
