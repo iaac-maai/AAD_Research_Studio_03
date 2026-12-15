@@ -171,6 +171,7 @@ function render() {
   }
   sel.value = state.chosen && EXAMPLES.includes(state.preset) ? state.preset : "";
   $("read").hidden = !state.chosen;
+  $("snap").hidden = $("snap-more").hidden = state.chosen; // snap, then its own page to check what was read
   $("column-only").hidden = isMat();
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
@@ -541,8 +542,15 @@ $("forget").onclick = () => {
 };
 $("take").onclick = () => take();
 $("skip") && ($("skip").onclick = () => { state.step++; nextStep(); });
-$("again").onclick = $("again2").onclick = () => {
+$("again").onclick = () => {
+  Object.assign(state, { chosen: false }); // a new scan starts at Snap
   render(); show("setup");
+};
+$("redo").onclick = () => { Object.assign(state, { chosen: false }); render(); window.scrollTo(0, 0); };
+$("finish").onclick = () => {
+  $("done-text").textContent = "The check is saved. Send it to the engineer.";
+  say("You're done with this scan. Send it to the engineer.");
+  show("done");
 };
 
 // Send the result to the engineer: the phone's own email app opens with the report written, the user presses send.
@@ -572,8 +580,6 @@ $("send").onsubmit = (e) => {
   const subject = `Rebar check ${element}: ${r.light.colour === "green" ? "ready to sign off" : r.light.headline}`;
   location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
   $("done-text").textContent = `The report to ${to} is open in your email app: press send there. The check is saved.`;
-  say("You're done with this scan. Send the email to the engineer.");
-  show("done");
 };
 render();
 progress();

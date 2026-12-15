@@ -12,15 +12,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/capture.css">
+  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/capture.css?v=6">
 </head>
 <body class="cap">
-  <!-- Intro: the logo appears, then step 1. Once per visit, not on "Check another". -->
+  <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
   <div class="splash" id="splash" aria-hidden="true">
-    <img src="/icon.svg" alt="" class="splash-icon">
-    <div class="splash-word">CONCRETE<br>EVIDENCE</div>
-    <div class="splash-tag">Snap · Point · Fix</div>
+    <video id="intro" src="/intro.mp4" autoplay muted playsinline preload="auto"></video>
   </div>
   <script>
     (() => {
@@ -28,9 +26,12 @@
       let seen = false;
       try { seen = sessionStorage.getItem("ce-splash") === "1"; sessionStorage.setItem("ce-splash", "1"); } catch { /* fine */ }
       if (seen) { el.remove(); return; }
-      setTimeout(() => el.classList.add("out"), 1600);
-      setTimeout(() => el.remove(), 2200);
-      el.onclick = () => el.remove(); // a tap skips it
+      const end = () => { el.classList.add("out"); setTimeout(() => el.remove(), 600); };
+      const v = document.getElementById("intro");
+      v.onended = end;
+      v.onerror = end;
+      setTimeout(end, 6000); // if the phone won't autoplay, don't hold the user
+      el.onclick = end; // a tap skips it
     })();
   </script>
   <!-- Guided walk-around: logic in capture.js, look in capture.css (Akanksha's style.css tokens) -->
@@ -38,7 +39,10 @@
   <!-- Step 1 of 3: the drawing. A photo of it is read (api/schedule-from-drawing), the person confirms -->
   <section id="setup" class="cap-screen">
     <header class="cap-top"><a class="brand" href="/">CONCRETE EVIDENCE</a><a class="quiet" href="/">Projects</a></header>
-    <p class="eyebrow"><span>Step 1 of 3 · The drawing</span><span id="progress"></span></p>
+    <p class="eyebrow"><span>Step 1 of 3 · Snap</span><span id="progress"></span></p>
+
+    <!-- Snap: add the drawing (or pick a reference) -->
+    <div id="snap">
     <h1>Snap the drawing</h1>
 
     <div id="mine-box" hidden>
@@ -56,7 +60,11 @@
     <input id="drawing-file" type="file" accept="image/*,application/pdf,.pdf" hidden>
     <p class="cap-note" id="read-status">The column or mat detail with its bar schedule. The app reads it; you check it.</p>
 
+    </div>
+
+    <!-- Then its own page: confirm what was read from the drawing -->
     <div id="read" hidden>
+      <h1>Check the drawing</h1>
       <p class="cap-label" id="read-what">Read from the drawing</p>
       <p class="cap-sum cap-big" id="sum"></p>
       <p class="muted cap-note" id="read-src"></p>
@@ -79,8 +87,10 @@
       <button class="cap-go" id="start">Looks right · Step 2</button>
       <label class="cap-opt cap-upload" for="pick"><span aria-hidden="true">📁</span> Or upload a photo from the phone</label>
       <input id="pick" type="file" accept="image/jpeg,image/png,image/heic,image/webp" hidden>
+      <button class="quiet cap-back" id="redo" type="button">← Another drawing</button>
     </div>
 
+    <div id="snap-more">
     <label class="cap-label" for="preset">No drawing to hand? Use a Eurocode reference</label>
     <select class="cap-select" id="preset"></select>
 
@@ -90,6 +100,7 @@
       <a class="quiet cap-pick" href="/check.html">One photo, with the full schedule form</a>
       <button class="quiet cap-pick" id="forget" type="button" hidden>Forget my drawings</button>
     </details>
+    </div>
   </section>
 
   <!-- 2. The guide: camera, the ring of views, one instruction -->
@@ -117,7 +128,7 @@
 
   <!-- 4. The answer: one colour, three actions, the photo with numbered markers -->
   <section id="result" class="cap-screen" hidden>
-    <p class="eyebrow cap-eyebrow-dark"><span>Step 3 of 3 · What to do</span></p>
+    <p class="eyebrow cap-eyebrow-dark"><span>Step 3 of 3 · Fix</span></p>
     <div class="verdict" id="verdict"><span id="headline"></span></div>
     <ol class="acts" id="acts"></ol>
     <canvas id="photo" class="cap-photo"></canvas>
@@ -130,26 +141,23 @@
       <ul id="rules"></ul>
       <ul id="evidence" class="mono"></ul>
     </details>
-    <!-- The scan ends here: send it to the engineer, then a clear "done" (Eleni: the user needs closure) -->
+    <button class="cap-go" id="finish" type="button">Done</button>
+    <div class="cap-row"><a class="quiet" id="review" href="/check.html#history">Review every rule</a></div>
+  </section>
+
+  <!-- 5. Done: the job is finished, send it to the engineer (Eleni: the user needs closure), then check another -->
+  <section id="done" class="cap-screen cap-done" hidden>
+    <div class="cap-tick" aria-hidden="true">✓</div>
+    <h1 class="cap-big">You're done with this scan.</h1>
+    <p id="done-text">The check is saved. Send it to the engineer.</p>
     <form class="cap-send" id="send">
       <label class="cap-label" for="eng-email">Engineer's email</label>
       <input id="eng-email" type="email" autocomplete="email" placeholder="engineer@company.com" required>
       <button class="cap-go" type="submit">Send to the engineer</button>
     </form>
-    <div class="cap-row">
-      <a class="quiet" id="review" href="/check.html#history">Review</a>
-      <button class="quiet" id="again" type="button">Check another</button>
-    </div>
+    <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <!-- 5. Done: the job is finished -->
-  <section id="done" class="cap-screen cap-done" hidden>
-    <div class="cap-tick" aria-hidden="true">✓</div>
-    <h1 class="cap-big">You're done with this scan.</h1>
-    <p id="done-text">The report is in your email app, ready to send to the engineer. The check is saved.</p>
-    <button class="cap-go" id="again2" type="button">Check another</button>
-  </section>
-
-  <script type="module" src="/capture.js"></script>
+  <script type="module" src="/capture.js?v=6"></script>
 </body>
 </html>
