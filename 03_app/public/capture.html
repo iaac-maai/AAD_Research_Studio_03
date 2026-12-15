@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/capture.css?v=6">
+  <link rel="stylesheet" href="/capture.css?v=7">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -52,8 +52,8 @@
 
     <button class="cap-go cap-shoot" id="shoot" type="button" aria-expanded="false" aria-controls="shoot-menu">Add the drawing</button>
     <div class="cap-menu" id="shoot-menu" hidden>
-      <label class="cap-opt" for="drawing"><span aria-hidden="true">📷</span> Camera</label>
-      <label class="cap-opt" for="drawing-file"><span aria-hidden="true">📁</span> Upload from phone</label>
+      <label class="cap-opt" for="drawing"><img class="cap-ico" src="/icons/camera.svg" alt="" aria-hidden="true"> Camera</label>
+      <label class="cap-opt" for="drawing-file"><img class="cap-ico" src="/icons/upload.svg" alt="" aria-hidden="true"> Upload from phone</label>
       <p class="cap-note">Upload takes a photo or a PDF already on the phone.</p>
     </div>
     <input id="drawing" type="file" accept="image/*" capture="environment" hidden>
@@ -158,6 +158,6 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=6"></script>
+  <script type="module" src="/capture.js?v=7"></script>
 </body>
 </html>
