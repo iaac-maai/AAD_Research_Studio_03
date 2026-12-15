@@ -184,3 +184,5 @@ label.cap-label { display: block; }
 .chips.bar2 button[aria-pressed="false"] { opacity: .45; }
 .chips.bar2 button:active, .chips.bar2 button.pushed { transform: translateY(2px); box-shadow: none; }
 #rm2 { min-height: 32px; padding: 0 6px; font: 600 16px var(--font); }
+/* "Check the drawing" sits inside Snap, so it is a quieter heading than the three step titles */
+.cap-sub { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; text-transform: none; margin: 6px 0 4px; }
