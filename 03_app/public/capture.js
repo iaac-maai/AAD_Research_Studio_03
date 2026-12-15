@@ -507,6 +507,12 @@ const DEMO = {
     checks: [["pass", "Bars: 5 each way in each mesh, as drawn"], ["pass", "Bar size: Ø6, as drawn"],
       ["pass", "Spacing: 150 each way, as drawn"], ["pass", "Top mesh held up on 4 bent pieces"]] },
 };
+const DEMO_KEY = "ce-demo";
+try {
+  const q = new URLSearchParams(location.search);
+  if (q.has("demo")) q.get("demo") === "off" ? localStorage.removeItem(DEMO_KEY) : localStorage.setItem(DEMO_KEY, "1");
+} catch { /* private window */ }
+const demoOn = () => { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } };
 function demoResult(d) {
   return {
     demo: true, id: `demo-${Date.now()}`, created_at: new Date().toISOString(),
@@ -523,7 +529,7 @@ async function finish() {
   stopGuide();
   if (!state.frames.length) { show("setup"); return; }
   show("busy");
-  if (DEMO[state.preset]) { // the mock-ups: a short wait so the pliers can turn, then the known answer
+  if (demoOn() && DEMO[state.preset]) { // the mock-ups: a short wait so the pliers can turn, then the known answer
     $("busy-text").textContent = "Checking the photo… about a minute";
     await new Promise((ok) => setTimeout(ok, 4500));
     return showResult(demoResult(DEMO[state.preset]));

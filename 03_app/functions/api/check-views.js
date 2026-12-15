@@ -107,7 +107,7 @@ export async function onRequestPost({ request, env, data }) {
   const routed = route(front, results.filter((_, i) => i !== frontIndex));
   const engineer = [...integ.flags, ...routed.unsure.map((u) => `not sure: ${u.detail} (${u.why})`),
     ...(check.checks || []).filter((c) => c.near_limit).map((c) => c.detail)];
-  const merged = { light: light(check, retake, engineer, routed), actions: actions(check, 3, routed), retake,
+  const merged = { light: light(check, retake, engineer, routed), actions: actions(check, 20, routed), retake,
     integrity: { ...integ, flags: engineer }, routing: routed, views,
     timing: { ms: Date.now() - startedAt, model: front.model?.weights || null } };
 
