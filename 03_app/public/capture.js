@@ -203,9 +203,9 @@ function render() {
     (v) => `${barEnd(v)}<span>Ø${v}</span>`);
   $("bar2-box").hidden = !state.bar2;
   $("add2").hidden = !!state.bar2;
-  $("add2").textContent = isMat() ? "+ Add a second bar size (cross bars)" : "+ Add a second bar size (stirrups)";
-  $("bar2-label").textContent = isMat() ? "Cross bar size" : "Stirrup size";
-  chips($("bar2"), SIZES, () => state.bar2, (v) => { state.bar2 = v; }, (v) => `${barEnd(v)}<span>Ø${v}</span>`);
+  $("add2").textContent = isMat() ? "+ Add cross bars" : "+ Add stirrups";
+  $("bar2-label").textContent = isMat() ? "Cross bars" : "Stirrups";
+  chips($("bar2"), SIZES, () => state.bar2, (v) => { state.bar2 = v; }, (v) => `Ø${v}`); // one small line, not a second grid
   // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
   // a square cage with the bars spread evenly has total / 4 + 1 on each face
   chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });
@@ -218,7 +218,7 @@ function render() {
     : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "") +
     (state.bar2 ? ` · Ø${state.bar2} ${isMat() ? "cross bars" : "stirrups"}` : "");
-  $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: one photo of a side";
+  $("start-sub").textContent = isMat() ? "One photo from above" : "One photo of a side";
 }
 
 // ---------- Step 1: read the drawing (api/schedule-from-drawing); the person confirms or corrects ----------

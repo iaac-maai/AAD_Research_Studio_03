@@ -175,3 +175,12 @@ label.cap-label { display: block; }
 
 .cap-add2 { display: block; margin: 10px 0 4px; min-height: 44px; text-decoration: underline; }
 #bar2-box .cap-label button { font: inherit; text-decoration: underline; padding: 0; min-height: 0; }
+/* the second size: one line of small tags */
+.bar2-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; font: 500 11px var(--mono, monospace);
+  letter-spacing: .08em; text-transform: uppercase; }
+.bar2-line[hidden] { display: none; }
+.chips.bar2 { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 2px; }
+.chips.bar2 button { min-height: 32px; min-width: 0; padding: 0 8px; font: 600 12px var(--mono, monospace); box-shadow: 0 2px 0 var(--ink); }
+.chips.bar2 button[aria-pressed="false"] { opacity: .45; }
+.chips.bar2 button:active, .chips.bar2 button.pushed { transform: translateY(2px); box-shadow: none; }
+#rm2 { min-height: 32px; padding: 0 6px; font: 600 16px var(--font); }

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/capture.css?v=16">
+  <link rel="stylesheet" href="/capture.css?v=19">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -26,11 +26,15 @@
       let seen = false;
       try { seen = sessionStorage.getItem("ce-splash") === "1"; sessionStorage.setItem("ce-splash", "1"); } catch { /* fine */ }
       if (seen) { el.remove(); return; }
-      const end = () => { el.classList.add("out"); setTimeout(() => el.remove(), 600); };
+      let done = false;
+      const end = () => { if (done) return; done = true; el.classList.add("out"); setTimeout(() => el.remove(), 600); };
       const v = document.getElementById("intro");
       v.onended = end;
       v.onerror = end;
-      setTimeout(end, 6000); // if the phone won't autoplay, don't hold the user
+      // The safety timer starts only once the video really plays, so a slow load never cuts it off mid-animation;
+      // if it never starts (no autoplay, no network), let the user in after 4 s.
+      const never = setTimeout(end, 4000);
+      v.onplaying = () => { clearTimeout(never); setTimeout(end, (v.duration || 5) * 1000 + 800); };
       el.onclick = end; // a tap skips it
     })();
   </script>
@@ -80,10 +84,9 @@
       <div class="chips sizes" id="bar"></div>
       <!-- A second size, when the photo has two: a mat's cross bars, or a column's stirrups -->
       <button class="quiet cap-add2" id="add2" type="button">+ Add a second bar size</button>
-      <div id="bar2-box" hidden>
-        <p class="cap-label"><span id="bar2-label">Cross bar size</span> · <button class="quiet" id="rm2" type="button">remove</button></p>
-        <div class="chips sizes" id="bar2"></div>
-      </div>
+      <p class="bar2-line" id="bar2-box" hidden>
+        <span id="bar2-label">Cross bars</span><span class="chips bar2" id="bar2"></span><button class="quiet" id="rm2" type="button" aria-label="Remove the second size">×</button>
+      </p>
       <details class="cap-true" id="true-size">
         <summary>Sizes not true? Match a 1 € coin</summary>
         <p class="cap-note">Lay a 1 € coin on the circle and slide until they are the same size. The phone remembers.</p>
@@ -96,8 +99,11 @@
         <div class="chips" id="count"></div>
       </div>
 
-      <button class="cap-go" id="start">Looks right · Step 2</button>
-      <label class="cap-opt cap-upload" for="pick"><span aria-hidden="true">📁</span> Or upload a photo from the phone</label>
+      <p class="cap-label" id="next-label">Looks right? Step 2 · point at the cage</p>
+      <div class="cap-cards">
+        <button class="cap-card" id="start" type="button"><img src="/icons/camera.svg" alt="" aria-hidden="true"><b>Camera</b><small id="start-sub">One photo of a side</small></button>
+        <label class="cap-card" for="pick"><img src="/icons/upload.svg" alt="" aria-hidden="true"><b>Upload</b><small>A photo of the cage on the phone</small></label>
+      </div>
       <input id="pick" type="file" accept="image/jpeg,image/png,image/heic,image/webp" hidden>
       <button class="quiet cap-back" id="redo" type="button">← Another drawing</button>
     </div>
@@ -170,7 +176,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=17"></script>
+  <script type="module" src="/capture.js?v=19"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });
