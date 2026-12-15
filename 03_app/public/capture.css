@@ -345,4 +345,7 @@ label.cap-label { display: block; }
 @media (prefers-reduced-motion: reduce) { .cap-confirm path { stroke-dashoffset: 0; animation: none; } }
 
 /* Check the drawing, simplified (15 Dec): no specs to confirm, no bar count, no upload link; only the bar size */
-#read #read-what, #read #sum, #read #sum-ok, #read #read-src, #read #column-only, #read .cap-or { display: none !important; }
+#read #sum-ok, #read #read-src, #read #column-only, #read .cap-or { display: none !important; }
+/* the drawing description stays, as plain text: no box, nothing to tap */
+#read #sum { border: 0 !important; background: none !important; padding: 0 !important; margin: 4px 0 18px; box-shadow: none !important; }
+#read #sum.ok::after, #read #sum::before { display: none !important; }
