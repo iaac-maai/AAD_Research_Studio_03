@@ -171,7 +171,7 @@ const isMat = () => PRESETS[state.preset]?.kind === "mat";
 function choose(name, how = "") {
   const p = PRESETS[name];
   Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count,
-    bar2: p.cross_bar_diameter_mm || null });
+    bar2: p.cross_bar_diameter_mm || null, okSum: false, okBar: false }); // the user confirms both before Step 2
   $("read-what").textContent = how || "Saved drawing";
   // the green confirmation at the top of "Check the drawing": what came in, and the element's mark
   const kind = /^Read from/.test(how) ? "Drawing read" : how === "Reference detail" ? "Reference loaded" : "Drawing loaded";
@@ -179,6 +179,19 @@ function choose(name, how = "") {
   $("read-ok-val").textContent = p.element ? `· ${String(p.element).replace(/^Column\s+/i, "")}` : "";
   const ok = $("read-ok"); ok.classList.remove("in"); void ok.offsetWidth; ok.classList.add("in"); // replay the tick
 }
+
+// "Looks right" only works once the user has tapped the drawing description and a bar size
+function gate() {
+  const ready = !!(state.okSum && state.okBar);
+  $("start").disabled = !ready;
+  $("sum").classList.toggle("ok", !!state.okSum);
+  $("bar").classList.toggle("ok", !!state.okBar);
+  $("gate-hint").textContent = ready ? "" : !state.okSum && !state.okBar
+    ? "Tap the description and the bar size to confirm them"
+    : !state.okSum ? "Tap the description to confirm it" : "Tap the bar size to confirm it";
+}
+$("sum").onclick = () => { state.okSum = !state.okSum; gate(); };
+$("sum").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("sum").click(); } };
 
 function render() {
   const mine = Object.keys(MINE);
@@ -199,7 +212,7 @@ function render() {
   $("snap").hidden = $("snap-more").hidden = state.chosen; // snap, then its own page to check what was read
   $("column-only").hidden = isMat();
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
-  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
+  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; state.okBar = true; },
     (v) => `${barEnd(v)}<span>Ø${v}</span>`);
   $("bar2-box").hidden = !state.bar2;
   $("add2").hidden = !!state.bar2;
@@ -219,6 +232,7 @@ function render() {
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "") +
     (state.bar2 ? ` · Ø${state.bar2} ${isMat() ? "cross bars" : "stirrups"}` : "");
   $("start-sub").textContent = isMat() ? "One photo from above" : "One photo of a side";
+  gate();
 }
 
 // ---------- Step 1: read the drawing (api/schedule-from-drawing); the person confirms or corrects ----------

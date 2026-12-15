@@ -206,3 +206,15 @@ label.cap-label { display: block; }
 #read .cap-true { margin: 0; }
 #read .size-links .cap-add2 { display: inline-block; margin: 0; }
 #read #count button { min-height: 40px; }
+
+/* confirm before Step 2: tap the description and a bar size */
+#read .cap-sum { cursor: pointer; position: relative; border: 2px dashed var(--line-2, #bbb); transition: border-color .2s, background .2s; }
+#read .cap-sum.ok { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+#read .cap-sum.ok::after { content: ""; position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.4 8.6 13.4 14.6 7.2' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+  animation: tick-pop .25s ease-out; }
+#read #bar:not(.ok) button[aria-pressed="true"]::after { display: none; } /* tick on a size only once the user taps it */
+#read #bar:not(.ok) button[aria-pressed="false"] { opacity: 1; filter: none; }
+.gate-hint { margin: 8px 0 0; font: 500 11px var(--mono, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #666); }
+.gate-hint:empty { display: none; }
+.cap-go:disabled { opacity: .35; box-shadow: none; transform: none; cursor: not-allowed; }
