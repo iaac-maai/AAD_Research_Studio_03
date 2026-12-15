@@ -113,10 +113,24 @@
       <ul id="rules"></ul>
       <ul id="evidence" class="mono"></ul>
     </details>
+    <!-- The scan ends here: send it to the engineer, then a clear "done" (Eleni: the user needs closure) -->
+    <form class="cap-send" id="send">
+      <label class="cap-label" for="eng-email">Engineer's email</label>
+      <input id="eng-email" type="email" autocomplete="email" placeholder="engineer@company.com" required>
+      <button class="cap-go" type="submit">Send to the engineer</button>
+    </form>
     <div class="cap-row">
-      <button class="cap-go" id="again">Check another</button>
       <a class="quiet" id="review" href="/check.html#history">Review</a>
+      <button class="quiet" id="again" type="button">Check another</button>
     </div>
+  </section>
+
+  <!-- 5. Done: the job is finished -->
+  <section id="done" class="cap-screen cap-done" hidden>
+    <div class="cap-tick" aria-hidden="true">✓</div>
+    <h1 class="cap-big">You're done with this scan.</h1>
+    <p id="done-text">The report is in your email app, ready to send to the engineer. The check is saved.</p>
+    <button class="cap-go" id="again2" type="button">Check another</button>
   </section>
 
   <script type="module" src="/capture.js"></script>

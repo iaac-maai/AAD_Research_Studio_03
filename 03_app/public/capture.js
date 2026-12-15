@@ -482,6 +482,7 @@ async function showResult(r) {
     (HAND?.project ? `&project=${encodeURIComponent(HAND.project)}` : "");
   say(`${r.light.headline}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
   progress();
+  state.last = r;
 
   const img = new Image();
   img.src = r.photo_url;
@@ -511,7 +512,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-function show(id) { for (const s of ["setup", "guide", "busy", "result"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function show(id) { for (const s of ["setup", "guide", "busy", "result", "done"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 
 $("start").onclick = startGuide;
 // Plan B (no camera, or a demo): photos from the gallery. They are marked as uploaded, and the engineer sees that.
@@ -540,8 +541,39 @@ $("forget").onclick = () => {
 };
 $("take").onclick = () => take();
 $("skip") && ($("skip").onclick = () => { state.step++; nextStep(); });
-$("again").onclick = () => {
+$("again").onclick = $("again2").onclick = () => {
   render(); show("setup");
+};
+
+// Send the result to the engineer: the phone's own email app opens with the report written, the user presses send.
+// The engineer's address is remembered on this phone.
+const ENG_KEY = "ce-engineer-email";
+try { $("eng-email").value = localStorage.getItem(ENG_KEY) || ""; } catch { /* private window */ }
+$("send").onsubmit = (e) => {
+  e.preventDefault();
+  const r = state.last;
+  if (!r) return;
+  const to = $("eng-email").value.trim();
+  try { localStorage.setItem(ENG_KEY, to); } catch { /* fine */ }
+  const element = r.check?.element || schedule().element || "the element";
+  const link = new URL(`/check.html?check=${encodeURIComponent(r.id)}`, location.origin).toString();
+  const lines = [
+    `Rebar check: ${element}`,
+    "",
+    `Result: ${r.light.headline}`,
+    ...(r.actions.length ? ["", "To do:", ...r.actions.map((a, i) => `${i + 1}. ${a}`)] : []),
+    ...(r.integrity.flags.length ? ["", "For the engineer:", ...r.integrity.flags.map((f) => `- ${f}`)] : []),
+    "",
+    `Checked ${new Date(r.created_at || Date.now()).toLocaleString()}`,
+    `Full check, photo and sign-off: ${link}`,
+    "",
+    "Sent from Concrete Evidence",
+  ];
+  const subject = `Rebar check ${element}: ${r.light.colour === "green" ? "ready to sign off" : r.light.headline}`;
+  location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+  $("done-text").textContent = `The report to ${to} is open in your email app: press send there. The check is saved.`;
+  say("You're done with this scan. Send the email to the engineer.");
+  show("done");
 };
 render();
 progress();

@@ -100,3 +100,11 @@ label.cap-label { display: block; }
 
 /* the action verbs in the actions: move, remove, check, replace... */
 .acts .kw-do { color: var(--amber); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+
+/* The end of a scan: send to the engineer, then done */
+.cap-send { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+.cap-send input { margin-top: 6px; }
+.cap-done { text-align: center; padding-top: 18vh; }
+.cap-done .cap-tick { width: 96px; height: 96px; margin: 0 auto 20px; border-radius: 50%; background: var(--ok); color: #fff;
+  font: 700 52px/96px var(--font); }
+.cap-done p { color: var(--ink-2); }
