@@ -199,8 +199,8 @@ function render() {
   $("snap").hidden = $("snap-more").hidden = state.chosen; // snap, then its own page to check what was read
   $("column-only").hidden = isMat();
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
-  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
-    (v) => `${barEnd(v)}<span>Ø${v}</span>`);
+  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; }, (v) => `Ø${v}`); // one line of tags
+  $("bar-life").innerHTML = barEnd(state.bar); // only the chosen size, drawn life size
   $("bar2-box").hidden = !state.bar2;
   $("add2").hidden = !!state.bar2;
   $("add2").textContent = isMat() ? "+ Add cross bars" : "+ Add stirrups";
