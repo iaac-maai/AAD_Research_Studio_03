@@ -99,7 +99,7 @@
 label.cap-label { display: block; }
 
 /* the action verbs in the actions: move, remove, check, replace... */
-.acts .kw-do { color: var(--amber); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+.acts .kw-do { color: inherit; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-transform: uppercase; letter-spacing: .02em; } /* Eleni: bold and underlined, same white as the text */
 
 /* The end of a scan: send to the engineer, then done */
 .cap-send { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-2); }
