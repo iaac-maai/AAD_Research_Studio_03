@@ -125,3 +125,13 @@ label.cap-label { display: block; }
 .cap-card img { width: 100%; max-width: 140px; height: auto; }
 .cap-card b { font: 800 15px var(--font); text-transform: uppercase; letter-spacing: .04em; }
 .cap-card small { font: 400 10px/1.4 var(--mono, monospace); color: var(--muted); }
+
+/* Push micro-animation: each button sits on a hard edge and sinks into it when pressed, then springs back */
+.cap-go, .cap-card, .cap-opt, .cap-select { box-shadow: 0 4px 0 var(--ink); transition: transform .09s ease-out, box-shadow .09s ease-out;
+  -webkit-tap-highlight-color: transparent; }
+.cap-go:active, .cap-card:active, .cap-opt:active, .cap-go.pushed, .cap-card.pushed {
+  transform: translateY(4px); box-shadow: 0 0 0 var(--ink); transition-duration: .04s; }
+.cap-card img { transition: transform .12s ease-out; }
+.cap-card:active img, .cap-card.pushed img { transform: translateY(2px) scale(.97); }
+#result .cap-go, #done .cap-go { box-shadow: 0 4px 0 #000; }
+@media (prefers-reduced-motion: reduce) { .cap-go, .cap-card, .cap-opt { transition: none; } }
