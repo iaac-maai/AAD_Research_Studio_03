@@ -98,6 +98,19 @@ function showCoin() {
   $("coin").style.width = $("coin").style.height = `${life(COIN_MM)}px`;
   $("coin-fit").value = fit;
 }
+// The coin step ends with a clear "done": the panel closes and its line says the screen is now life size
+const CAL_KEY = "ce-screen-calibrated";
+function coinState() {
+  let done = false; try { done = localStorage.getItem(CAL_KEY) === "1"; } catch { /* private window */ }
+  $("coin-sum").textContent = done ? "✓ Screen set to life size · redo" : "Not true? Match a 1 € coin";
+  $("coin-sum").classList.toggle("done", done);
+}
+$("coin-ok").onclick = () => {
+  try { localStorage.setItem(CAL_KEY, "1"); localStorage.setItem(FIT_KEY, String(fit)); } catch { /* this visit only */ }
+  $("true-size").open = false; coinState();
+  say("Screen set. The circles are now life size.");
+};
+coinState();
 $("coin-fit").oninput = () => {
   fit = Number($("coin-fit").value);
   try { localStorage.setItem(FIT_KEY, String(fit)); } catch { /* this visit only */ }
@@ -185,13 +198,15 @@ function gate() {
   const ready = !!(state.okSum && state.okBar);
   $("start").disabled = !ready;
   $("sum").classList.toggle("ok", !!state.okSum);
+  $("sum-ok").classList.toggle("ok", !!state.okSum); $("sum-ok").classList.toggle("in", !!state.okSum);
+  $("sum-ok").setAttribute("aria-pressed", String(!!state.okSum));
+  $("sum-ok-text").textContent = state.okSum ? "Drawing confirmed" : "Confirm the drawing";
   $("bar").classList.toggle("ok", !!state.okBar);
   $("gate-hint").textContent = ready ? "" : !state.okSum && !state.okBar
-    ? "Tap the description and the bar size to confirm them"
-    : !state.okSum ? "Tap the description to confirm it" : "Tap the bar size to confirm it";
+    ? "Confirm the drawing and tap the bar size"
+    : !state.okSum ? "Confirm the drawing" : "Tap the bar size to confirm it";
 }
-$("sum").onclick = () => { state.okSum = !state.okSum; gate(); };
-$("sum").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("sum").click(); } };
+$("sum-ok").onclick = () => { state.okSum = !state.okSum; gate(); }; // a real button: tapping the text wasn't obvious
 
 function render() {
   const mine = Object.keys(MINE);
@@ -214,11 +229,6 @@ function render() {
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; state.okBar = true; },
     (v) => `${barEnd(v)}<span>Ø${v}</span>`);
-  $("bar2-box").hidden = !state.bar2;
-  $("add2").hidden = !!state.bar2;
-  $("add2").textContent = isMat() ? "+ Add cross bars" : "+ Add stirrups";
-  $("bar2-label").textContent = isMat() ? "Cross bars" : "Stirrups";
-  chips($("bar2"), SIZES, () => state.bar2, (v) => { state.bar2 = v; }, (v) => `Ø${v}`); // one small line, not a second grid
   // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
   // a square cage with the bars spread evenly has total / 4 + 1 on each face
   chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });
@@ -525,7 +535,9 @@ function keyWords(text) {
 async function showResult(r) {
   show("result");
   $("verdict").className = `verdict ${r.light.colour}`;
-  $("headline").textContent = r.light.headline;
+  // No count in the headline: the photo can mark more spots than the list shows, so two numbers would clash
+  const head = r.light.colour === "green" ? r.light.headline : "Fix";
+  $("headline").textContent = head;
   $("acts").innerHTML = "";
   for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { innerHTML: keyWords(a) }));
   const flags = [...r.integrity.flags, ...r.retake.map((x) => `retake ${x}`)];
@@ -534,7 +546,7 @@ async function showResult(r) {
   $("rules").innerHTML = (r.check.checks || []).map((c) => `<li>${c.status.toUpperCase()} · ${escapeHtml(c.detail)}</li>`).join("");
   $("evidence").innerHTML = r.evidence.map((e) => `<li>${e.view} · ${e.server_time} · sha256 ${e.sha256}</li>`).join("");
   // no link to past checks: the app shows only this check (projects list removed)
-  say(`${r.light.headline}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
+  say(`${head}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
   state.last = r;
 
   const img = new Image();
@@ -598,8 +610,6 @@ $("again").onclick = () => {
   Object.assign(state, { chosen: false }); // a new scan starts at Snap
   render(); show("setup");
 };
-$("add2").onclick = () => { state.bar2 = state.bar; render(); };
-$("rm2").onclick = () => { state.bar2 = null; render(); };
 $("redo").onclick = () => { Object.assign(state, { chosen: false }); render(); window.scrollTo(0, 0); };
 $("finish").onclick = () => {
   $("done-text").textContent = "The check is saved. Send it to the engineer.";

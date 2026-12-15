@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=12">
-  <link rel="stylesheet" href="/capture.css?v=59">
+  <link rel="stylesheet" href="/capture.css?v=60">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -76,23 +76,20 @@
       </p>
       <h2 class="cap-sub">Check the drawing</h2>
       <p class="cap-label" id="read-what">Read from the drawing</p>
-      <p class="cap-sum cap-big" id="sum" role="button" tabindex="0" aria-label="Drawing detail, tap to confirm"></p>
+      <p class="cap-sum cap-big" id="sum"></p>
+      <button class="cap-confirm" id="sum-ok" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M5.8 10.4 8.7 13.2 14.4 7.3"/></svg><span id="sum-ok-text">Confirm the drawing</span></button>
       <p class="muted cap-note" id="read-src"></p>
       <p class="cap-note cap-missing" id="read-missing" hidden></p>
 
       <p class="cap-label">Bar size · hold a real bar to it</p>
       <div class="chips sizes" id="bar"></div>
-      <!-- A second size, when the photo has two: a mat's cross bars, or a column's stirrups -->
       <div class="size-links">
-      <button class="quiet cap-add2" id="add2" type="button">+ Add a second bar size</button>
-      <p class="bar2-line" id="bar2-box" hidden>
-        <span id="bar2-label">Cross bars</span><span class="chips bar2" id="bar2"></span><button class="quiet" id="rm2" type="button" aria-label="Remove the second size">×</button>
-      </p>
       <details class="cap-true" id="true-size">
-        <summary>Not true? Match a 1 € coin</summary>
+        <summary id="coin-sum">Not true? Match a 1 € coin</summary>
         <p class="cap-note">Lay a 1 € coin on the circle and slide until they are the same size. The phone remembers.</p>
         <div class="cap-coin" id="coin"></div>
         <input type="range" id="coin-fit" min="0.6" max="1.6" step="0.01" aria-label="Circle size">
+        <button class="cap-confirm" id="coin-ok" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M5.8 10.4 8.7 13.2 14.4 7.3"/></svg><span>Matches the coin</span></button>
       </details>
       </div>
 
@@ -214,7 +211,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=50"></script>
+  <script type="module" src="/capture.js?v=52"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });

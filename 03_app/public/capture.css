@@ -330,3 +330,16 @@ label.cap-label { display: block; }
 .done-title { font: 900 22px/1.1 var(--font); letter-spacing: .04em; text-transform: uppercase; margin-top: 6px; }
 #done p#done-text { margin-top: 8px; color: var(--ink-2); }
 #done .cap-send { margin-top: 30px; }
+/* Confirm buttons: the drawing, and the 1 € coin. Outlined until tapped, then green with a tick that draws itself */
+#read .cap-sum { cursor: default; }
+.cap-confirm { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 8px 0 2px; padding: 0 14px 0 10px;
+  border: 1px solid var(--ink); background: var(--paper, #fff); color: var(--ink); cursor: pointer;
+  font: 600 11px/1 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; transition: background .2s, border-color .2s, color .2s; }
+.cap-confirm svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cap-confirm path { stroke-width: 2; stroke-dasharray: 14; stroke-dashoffset: 14; }
+.cap-confirm.ok { border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.cap-confirm.in path { animation: ok-draw .3s ease-out forwards; }
+.cap-confirm:active { transform: scale(.97); }
+#coin-ok path { stroke-dashoffset: 0; }   /* the coin button already shows its tick */
+.cap-true summary.done { color: var(--ok); text-decoration: none; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .cap-confirm path { stroke-dashoffset: 0; animation: none; } }
