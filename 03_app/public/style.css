@@ -319,3 +319,6 @@ body.login { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min
 
 /* Upload a photo instead of the camera */
 .cap-upload { display: flex; justify-content: center; gap: 8px; margin-top: 10px; padding: 14px; cursor: pointer; }
+/* the C from the logo, before the name */
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+.brand-c { width: 18px; height: auto; flex: none; display: block; }
