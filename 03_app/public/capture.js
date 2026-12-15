@@ -617,6 +617,7 @@ $("finish").onclick = () => {
   $("done-text").textContent = "The check is saved. Send it to the engineer.";
   say("You're done with this scan. Send it to the engineer.");
   show("done");
+  const ok = $("done-ok"); ok.classList.remove("in"); void ok.offsetWidth; ok.classList.add("in"); // the tick draws itself, like on the other steps
 };
 
 // Send the result to the engineer: the phone's own email app opens with the report written, the user presses send.
