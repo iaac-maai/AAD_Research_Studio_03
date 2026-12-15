@@ -66,10 +66,24 @@
     const shown = document.getElementById(id);
     for (const m of shown.querySelectorAll("[data-msg]")) m.hidden = !q.has(m.dataset.msg);
     shown.querySelector("input").focus();
+    // Saved drawings and the name live on the phone (localStorage), not on the server: when a different account
+    // signs in here, start it clean so it doesn't see the last person's drawings.
+    function switchTo(email) {
+      try {
+        email = email.trim().toLowerCase();
+        if (localStorage.getItem("ce-account") !== email) {
+          for (const k of ["ce-drawings", "ce-reviewer"]) localStorage.removeItem(k);
+          localStorage.setItem("ce-account", email);
+        }
+      } catch { /* private window */ }
+    }
     // The name greets them on the home screen and fills "reviewer" on the check screen
     document.getElementById("f-new").addEventListener("submit", () => {
+      switchTo(document.getElementById("n-email").value);
       try { localStorage.setItem("ce-reviewer", document.getElementById("n-name").value.trim()); } catch { /* fine */ }
     });
+    document.getElementById("f-in").addEventListener("submit", () => switchTo(document.getElementById("i-email").value));
+    document.getElementById("f-team").addEventListener("submit", () => switchTo("team"));
   </script>
 </body>
 </html>
