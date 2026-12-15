@@ -37,7 +37,7 @@ const PRESETS = {
   // the team's mock-up (cage_mockup.py, mat sheet Rev F), kept for testing on the real model
   // cage C4 as built (CAGE_C4_as_built, 14 Dec): 4 corner Ø6 bars at 222 c/c, 4 stirrups Ø6 @ 120 (rebuilt), 135° hooks, 240 outside
   "Mock-up cage C4 (test)": { ...COL, element: "C4 (mock-up)", bar_diameter_mm: 6, bar_count: 2, column_mm: [300, 300],
-    tie_diameter_mm: 6, tie_spacing_mm: { end: 120, middle: 120 }, laps: false, stirrup_count: 4 },
+    tie_diameter_mm: 6, tie_spacing_mm: { end: 120, middle: 120 }, laps: false, stirrup_count: 4, bar_length_mm: 500 },
   "Mock-up mat MS1 (test)": { kind: "mat", element: "Mat (mock-up)", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5, ...TOL },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
@@ -233,12 +233,17 @@ function render() {
   if (!state.chosen) return;
   const s = schedule();
   const mm = (x) => (x ? `${x} mm` : "?");
-  $("sum").textContent = isMat()
-    ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}` +
-      (state.bar2 ? ` · Ø${state.bar2} cross bars` : "")
-    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
-      (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "") +
-    (state.bar2 ? ` · Ø${state.bar2} ${isMat() ? "cross bars" : "stirrups"}` : "");
+  // The drawing as a short list a worker can count against: what, how many, how long, how far apart
+  const d = { ...(PRESETS[state.preset] || {}), ...s }; // the schedule drops the ties, the drawing still has them
+  const ties = d.tie_spacing_mm, tieGap = ties && (ties.end === ties.middle ? `every ${ties.end} mm` : `${ties.end} mm at the ends, ${ties.middle} mm in the middle`);
+  const lines = isMat()
+    ? [`${s.bar_count ? `${s.bar_count} bars` : "Bars"} Ø${s.bar_diameter_mm} each way`, `Every ${mm(s.bar_spacing_mm)}`]
+    : [`${(s.bar_count - 1) * 4} bars Ø${s.bar_diameter_mm}${d.bar_length_mm ? ` · ${d.bar_length_mm} mm` : ""} · vertical`,
+       `${s.bar_count} bars on each face`,
+       `${d.stirrup_count ? `${d.stirrup_count} stirrups` : "Stirrups"}${d.tie_diameter_mm ? ` Ø${d.tie_diameter_mm}` : ""}${tieGap ? ` · ${tieGap}` : ""}`,
+       ...(s.hook_angle ? [`Hooks bent to ${s.hook_angle}°`] : []),
+       ...(s.column_mm ? [`Section ${s.column_mm.join(" × ")} mm`] : [])];
+  $("sum").innerHTML = `<span class="sum-name">${escapeHtml(s.element)}</span><ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`;
   $("start-sub").textContent = isMat() ? "One photo from above" : "One photo of a side";
   gate();
 }

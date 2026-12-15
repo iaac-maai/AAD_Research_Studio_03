@@ -349,3 +349,9 @@ label.cap-label { display: block; }
 /* the drawing description stays, as plain text: no box, nothing to tap */
 #read #sum { border: 0 !important; background: none !important; padding: 0 !important; margin: 4px 0 18px; box-shadow: none !important; }
 #read #sum.ok::after, #read #sum::before { display: none !important; }
+/* the drawing description as a list (15 Dec) */
+#read #sum { font-size: 15px; line-height: 1.35; }
+#read #sum .sum-name { display: block; font: 600 11px/1.2 var(--mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: #8c8c90; margin-bottom: 6px; }
+#read #sum ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid #dcdcd9; }
+#read #sum li { padding: 7px 0 7px 18px; border-bottom: 1px solid #dcdcd9; position: relative; }
+#read #sum li::before { content: ""; position: absolute; left: 2px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #26262a; }
