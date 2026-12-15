@@ -17,11 +17,15 @@ export async function onRequest(context) {
   const cookie = request.headers.get("Cookie") || "";
   const token = cookie.match(/(?:^|;\s*)auth=([a-f0-9]+)/)?.[1];
   if (env.APP_PASSWORD && token && token === (await authToken(env.APP_PASSWORD))) {
+    context.data.owner = "team"; // the team sees its own rows, and the rows from before accounts
     return next();
   }
 
   // A customer account (lib/accounts.js)
-  if (await sessionUser(env.DB, request)) {
+  const user = await sessionUser(env.DB, request);
+  if (user) {
+    context.data.owner = user.id; // every query below sees only this account's projects and checks
+    context.data.user = user;
     return next();
   }
 

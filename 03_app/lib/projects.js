@@ -24,8 +24,10 @@ export async function saveColumn(env, projectId, mark, schedule) {
   return id;
 }
 
-export async function projectExists(env, id) {
-  return !!(id && (await env.DB.prepare("SELECT 1 AS ok FROM projects WHERE id = ?").bind(id).first()));
+// Only a project of this owner (an account's user id, or "team") counts
+export async function projectExists(env, id, owner) {
+  return !!(id && (await env.DB.prepare("SELECT 1 AS ok FROM projects WHERE id = ? AND COALESCE(owner, 'team') = ?")
+    .bind(id, owner).first()));
 }
 
 // Counts for one project or all: columns, checks, open faults, faces checked and faces signed off, last activity.

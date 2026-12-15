@@ -2,8 +2,8 @@
 // each face), and its checks, newest first.
 import { STATS_SQL, withPhoto } from "../../../lib/projects.js";
 
-export async function onRequestGet({ params, env }) {
-  const project = await env.DB.prepare(`${STATS_SQL} WHERE p.id = ?`).bind(params.id).first();
+export async function onRequestGet({ params, env, data }) {
+  const project = await env.DB.prepare(`${STATS_SQL} WHERE p.id = ? AND COALESCE(p.owner, 'team') = ?`).bind(params.id, data.owner).first();
   if (!project) return Response.json({ error: "No project with that id." }, { status: 404 });
 
   const { results: cols } = await env.DB.prepare(

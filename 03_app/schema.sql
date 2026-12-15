@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS project_checks (
 );
 CREATE INDEX IF NOT EXISTS idx_project_checks_project ON project_checks (project_id);
 
+-- Each account sees only its own projects and checks: run migrations/0001_owner.sql once after this file (adds owner).
 -- Accounts: a customer signs up with name, email and password. The password is never stored, only a PBKDF2 hash
 -- with its own salt. The team password (APP_PASSWORD secret) still works next to these.
 CREATE TABLE IF NOT EXISTS users (

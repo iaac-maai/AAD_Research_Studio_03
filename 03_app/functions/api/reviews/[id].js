@@ -2,8 +2,8 @@
 // JSON body: {reviewer, decisions: [{fault_index, decision: "confirm"|"reject", note}], sign_off: true|false}
 // Nothing is decided by the model alone: the check stays "pending" until every fault has a decision.
 
-export async function onRequestPost({ params, request, env }) {
-  const row = await env.DB.prepare("SELECT id, check_json FROM checks WHERE id = ?").bind(params.id).first();
+export async function onRequestPost({ params, request, env, data }) {
+  const row = await env.DB.prepare("SELECT id, check_json FROM checks WHERE id = ? AND COALESCE(owner, 'team') = ?").bind(params.id, data.owner).first();
   if (!row) return Response.json({ error: "No check with that id." }, { status: 404 });
 
   let body;
