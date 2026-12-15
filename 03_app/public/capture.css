@@ -295,3 +295,9 @@ label.cap-label { display: block; }
 .cap-screen[hidden] { display: none !important; }
 /* the wire now tightens (its shape changes), it no longer scrolls like a spring */
 .tw-move { animation: none; }
+/* a short, fat tie: each strand is an ink outline with a light core, like the anatomy drawings */
+#busy .tie-wire2 { width: 52px; height: 39px; margin: -30px auto 26px; }
+.tw-o, .tw-fa, .tw-fb { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tw-o { stroke: #26262a; stroke-width: 3.4; }
+.tw-fa { stroke: #ffffff; stroke-width: 1.9; }
+.tw-fb { stroke: #dcdcd9; stroke-width: 1.9; }
