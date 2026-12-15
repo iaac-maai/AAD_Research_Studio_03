@@ -396,13 +396,9 @@ function angleOk() {
   return { ok: true, hint: `${Math.round(a)}° round: good` };
 }
 
-// A one-second wash of colour over the camera: yellow when the picture is not clear, green when it is taken
-let unclear = 0, lastFlash = 0;
-function flash(kind) {
-  const el = $("cam-flash");
-  el.className = "cam-flash"; void el.offsetWidth; el.className = `cam-flash ${kind}`;
-  lastFlash = Date.now();
-}
+// Not readable (blurred or too dark for about a second): the phone vibrates twice, no colour on the screen
+let unclear = 0, lastBuzz = 0;
+function unreadable() { buzz([90, 70, 90]); lastBuzz = Date.now(); }
 
 function tick() {
   const s = stats();
@@ -420,7 +416,7 @@ function tick() {
   steady = good ? steady + 1 : 0;
   const clear = s.light >= 40 && s.sharp >= MIN_SHARP;
   unclear = clear ? 0 : unclear + 1;
-  if (unclear === 3 && Date.now() - lastFlash > 2500) flash("bad"); // unclear for about a second
+  if (unclear === 3 && Date.now() - lastBuzz > 2500) unreadable(); // unclear for about a second
   $("hint").textContent = hint || (good ? "Hold it…" : "Hold still");
   $("meter").style.width = `${Math.min(100, (steady / STEADY_SAMPLES) * 100)}%`;
   $("compass").textContent = state.heading === null ? "No compass on this device: tap Photo at each view."
@@ -432,14 +428,13 @@ async function take(sharp = null) {
   if (sharp === null) { // tapped by hand: check this frame first
     const s = stats();
     if (s && (s.light < 40 || s.sharp < MIN_SHARP)) {
-      flash("bad"); buzz();
+      unreadable();
       $("hint").textContent = s.light < 40 ? "Too dark to read: add light" : "Not clear: hold still and try again";
       return;
     }
     sharp = s ? s.sharp : null;
   }
   steady = -999; // no double shots while this one is saved
-  flash("good");
   const done = state.step + 1 >= STEPS.length; // the last photo: say clearly that Point is finished
   $("cam-done").classList.toggle("in", done);
   const v = $("video");
@@ -456,7 +451,7 @@ async function take(sharp = null) {
   }
   state.frames.push({ blob, view, heading: state.heading, dhash: dhash(c), sharpness: sharp && Math.round(sharp),
     client_time: new Date().toISOString() });
-  buzz(); say("Got it.");
+  say("Got it."); // no vibration here: a vibration only ever means the picture could not be read
   state.step++;
   setTimeout(() => { steady = 0; $("cam-done").classList.remove("in"); nextStep(); }, 900 + (state.step >= STEPS.length ? 900 : 0));
 }
