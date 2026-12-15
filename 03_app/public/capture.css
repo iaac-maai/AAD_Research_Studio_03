@@ -260,3 +260,21 @@ label.cap-label { display: block; }
 #guide .cam-done .read-ok-val { color: rgba(255,255,255,.8); }
 #guide .cam-done { font-size: 14px; padding: 10px 16px 10px 12px; gap: 10px; border-color: var(--ok-on-dark, #6fdc8c); }
 #guide .cam-done svg { width: 26px; height: 26px; }
+
+/* Checking: tie pliers twisting a wire round a bar crossing, in the anatomy line style */
+#busy { padding-top: 18vh; }
+#busy .tie { display: block; width: 220px; height: 220px; margin: 0 auto 18px; overflow: visible; }
+.tie-bar rect { fill: rgba(255,255,255,.07); stroke: var(--on-dark); stroke-width: 1.2; }
+.tie-rib { fill: none; stroke: var(--on-dark); stroke-width: .7; opacity: .5; stroke-linecap: round; }
+.tie-wire { fill: none; stroke: var(--on-dark-muted, #aaa); stroke-width: 1; stroke-linecap: round; }
+.tie-twist { fill: none; stroke: var(--on-dark); stroke-width: 1.3; stroke-linecap: round;
+  stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: tie-wire 3.6s ease-in-out infinite; }
+.tie-pliers { transform-origin: 0 0; animation: tie-turn 3.6s ease-in-out infinite; }
+.tp-handle, .tp-head { fill: rgba(255,255,255,.12); stroke: var(--on-dark); stroke-width: 1.3; stroke-linejoin: round; }
+.tp-jaw { fill: none; stroke: var(--on-dark); stroke-width: .8; }
+.tp-pin { fill: var(--dark); stroke: var(--on-dark); stroke-width: 1; }
+@keyframes tie-turn { 0% { transform: rotate(0deg); } 80%, 100% { transform: rotate(1080deg); } }
+@keyframes tie-wire { 0% { stroke-dashoffset: var(--len); } 80%, 100% { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .tie-pliers, .tie-twist { animation: none; } .tie-twist { stroke-dashoffset: 0; } }
+#busy { padding-top: 10vh; }
+#busy .tie { width: 290px; height: 290px; margin-bottom: 6px; }
