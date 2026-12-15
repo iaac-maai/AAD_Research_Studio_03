@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/capture.css?v=7">
+  <link rel="stylesheet" href="/capture.css?v=9">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -50,11 +50,12 @@
       <div class="chips" id="mine"></div>
     </div>
 
-    <button class="cap-go cap-shoot" id="shoot" type="button" aria-expanded="false" aria-controls="shoot-menu">Add the drawing</button>
-    <div class="cap-menu" id="shoot-menu" hidden>
-      <label class="cap-opt" for="drawing"><img class="cap-ico" src="/icons/camera.svg" alt="" aria-hidden="true"> Camera</label>
-      <label class="cap-opt" for="drawing-file"><img class="cap-ico" src="/icons/upload.svg" alt="" aria-hidden="true"> Upload from phone</label>
-      <p class="cap-note">Upload takes a photo or a PDF already on the phone.</p>
+    <button class="cap-go cap-shoot" id="shoot" type="button" hidden>Add the drawing</button>
+    <div class="cap-menu" id="shoot-menu">
+      <div class="cap-cards">
+        <label class="cap-card" for="drawing"><img src="/icons/camera.svg" alt="" aria-hidden="true"><b>Camera</b><small>Photograph the drawing</small></label>
+        <label class="cap-card" for="drawing-file"><img src="/icons/upload.svg" alt="" aria-hidden="true"><b>Upload</b><small>A photo or PDF on the phone</small></label>
+      </div>
     </div>
     <input id="drawing" type="file" accept="image/*" capture="environment" hidden>
     <input id="drawing-file" type="file" accept="image/*,application/pdf,.pdf" hidden>
@@ -158,6 +159,6 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=7"></script>
+  <script type="module" src="/capture.js?v=9"></script>
 </body>
 </html>

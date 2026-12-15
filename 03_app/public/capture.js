@@ -202,7 +202,7 @@ const isPdfFile = (f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
 async function readDrawing(input) {
   const f = input.files[0];
   input.value = "";
-  showMenu(false);
+  // the two cards stay on screen (no menu any more), so a failed read can be tried again
   if (!f) return;
   const pdf = isPdfFile(f);
   $("read-status").textContent = `Reading the ${pdf ? "PDF" : "drawing"}… up to half a minute.`;
