@@ -76,6 +76,24 @@ if (HAND?.schedule?.bar_diameter_mm) {
 const COIN_MM = 23.25, FIT_KEY = "ce-screen-fit";
 let fit = Number(localStorage.getItem(FIT_KEY)) || 1;
 const life = (mm) => Math.round(mm * (96 / 25.4) * fit);
+// A bar's end, head-on, in the anatomy line style: the steel disc is exactly life size (hold a real bar to it), with
+// the rib ticks around it, a hairline core ring, a soft shade on the lower side and one lit dot.
+function barEnd(mm) {
+  const r = life(mm) / 2, pad = 7, c = r + pad, n = Math.max(12, Math.round(mm * 2.2));
+  const ticks = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2, long = i % 2 === 0 ? 4.5 : 2.5;
+    const x0 = c + Math.cos(a) * (r + 1.2), y0 = c + Math.sin(a) * (r + 1.2);
+    const x1 = c + Math.cos(a) * (r + 1.2 + long), y1 = c + Math.sin(a) * (r + 1.2 + long);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }).join("");
+  const s = (c * 2).toFixed(1);
+  return `<svg class="bar-end" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true">` +
+    `<path class="be-rib" d="${ticks}"/>` +
+    `<circle class="be-steel" cx="${c}" cy="${c}" r="${r}"/>` +
+    `<path class="be-shade" d="M${(c - r * 0.94).toFixed(1)} ${(c + r * 0.34).toFixed(1)}A${r} ${r} 0 0 0 ${(c + r * 0.94).toFixed(1)} ${(c + r * 0.34).toFixed(1)}Z"/>` +
+    `<circle class="be-core" cx="${c}" cy="${c}" r="${(r * 0.62).toFixed(1)}"/>` +
+    `<circle class="be-lit" cx="${(c - r * 0.42).toFixed(1)}" cy="${(c - r * 0.42).toFixed(1)}" r="${Math.max(0.8, r * 0.12).toFixed(1)}"/></svg>`;
+}
 function showCoin() {
   $("coin").style.width = $("coin").style.height = `${life(COIN_MM)}px`;
   $("coin-fit").value = fit;
@@ -180,7 +198,7 @@ function render() {
   $("column-only").hidden = isMat();
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
-    (v) => `<i style="width:${life(v)}px;height:${life(v)}px"></i>Ø${v}`);
+    (v) => `${barEnd(v)}<span>Ø${v}</span>`);
   // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
   // a square cage with the bars spread evenly has total / 4 + 1 on each face
   chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });

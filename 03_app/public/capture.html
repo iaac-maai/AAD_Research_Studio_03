@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/capture.css?v=12">
+  <link rel="stylesheet" href="/capture.css?v=15">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -164,12 +164,12 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=12"></script>
+  <script type="module" src="/capture.js?v=13"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });
     document.addEventListener("pointerdown", (e) => {
-      const b = e.target.closest(".cap-go, .cap-card");
+      const b = e.target.closest(".cap-go, .cap-card, .chips button");
       if (!b) return;
       b.classList.add("pushed");
       setTimeout(() => b.classList.remove("pushed"), 140);
