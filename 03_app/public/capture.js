@@ -59,7 +59,7 @@ const WALK_ROUND_STEPS = [
 ];
 let STEPS = COLUMN_STEPS;
 
-const state = { chosen: false, preset: "Mock-up cage C4 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
+const state = { bar2: null, chosen: false, preset: "Mock-up cage C4 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
 
 // Opened from a project's check page ("Walk round instead"): use that column's schedule, face, zone and project
 const HAND = (() => { try { return JSON.parse(sessionStorage.getItem("ce-walk") || "null"); } catch { return null; } })();
@@ -133,6 +133,7 @@ function schedule() {
 
 function placed() {
   const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar };
+  if (state.bar2) p.cross_bar_diameter_mm = state.bar2; // second size in the photo (cross bars / stirrups): recorded with the check
   if (OUTER_MM[state.bar]) p.bar_outer_mm = OUTER_MM[state.bar]; // the width the photo shows: over the ribs
   if (p.kind === "mat") return p; // a mat: size, spacing and bars each way as drawn
   p.bar_count = state.count;
@@ -169,7 +170,8 @@ const isMat = () => PRESETS[state.preset]?.kind === "mat";
 
 function choose(name, how = "") {
   const p = PRESETS[name];
-  Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count });
+  Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count,
+    bar2: p.cross_bar_diameter_mm || null });
   $("read-what").textContent = how || "Saved drawing";
   // the green confirmation at the top of "Check the drawing": what came in, and the element's mark
   const kind = /^Read from/.test(how) ? "Drawing read" : how === "Reference detail" ? "Reference loaded" : "Drawing loaded";
@@ -199,6 +201,11 @@ function render() {
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
     (v) => `${barEnd(v)}<span>Ø${v}</span>`);
+  $("bar2-box").hidden = !state.bar2;
+  $("add2").hidden = !!state.bar2;
+  $("add2").textContent = isMat() ? "+ Add a second bar size (cross bars)" : "+ Add a second bar size (stirrups)";
+  $("bar2-label").textContent = isMat() ? "Cross bar size" : "Stirrup size";
+  chips($("bar2"), SIZES, () => state.bar2, (v) => { state.bar2 = v; }, (v) => `${barEnd(v)}<span>Ø${v}</span>`);
   // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
   // a square cage with the bars spread evenly has total / 4 + 1 on each face
   chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });
@@ -206,9 +213,11 @@ function render() {
   const s = schedule();
   const mm = (x) => (x ? `${x} mm` : "?");
   $("sum").textContent = isMat()
-    ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
+    ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}` +
+      (state.bar2 ? ` · Ø${state.bar2} cross bars` : "")
     : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
-      (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
+      (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "") +
+    (state.bar2 ? ` · Ø${state.bar2} ${isMat() ? "cross bars" : "stirrups"}` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: one photo of a side";
 }
 
@@ -569,6 +578,8 @@ $("again").onclick = () => {
   Object.assign(state, { chosen: false }); // a new scan starts at Snap
   render(); show("setup");
 };
+$("add2").onclick = () => { state.bar2 = state.bar; render(); };
+$("rm2").onclick = () => { state.bar2 = null; render(); };
 $("redo").onclick = () => { Object.assign(state, { chosen: false }); render(); window.scrollTo(0, 0); };
 $("finish").onclick = () => {
   $("done-text").textContent = "The check is saved. Send it to the engineer.";

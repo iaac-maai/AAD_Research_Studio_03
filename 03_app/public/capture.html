@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/capture.css?v=15">
+  <link rel="stylesheet" href="/capture.css?v=16">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -78,6 +78,12 @@
 
       <p class="cap-label">Main bar size · hold a real bar to the screen</p>
       <div class="chips sizes" id="bar"></div>
+      <!-- A second size, when the photo has two: a mat's cross bars, or a column's stirrups -->
+      <button class="quiet cap-add2" id="add2" type="button">+ Add a second bar size</button>
+      <div id="bar2-box" hidden>
+        <p class="cap-label"><span id="bar2-label">Cross bar size</span> · <button class="quiet" id="rm2" type="button">remove</button></p>
+        <div class="chips sizes" id="bar2"></div>
+      </div>
       <details class="cap-true" id="true-size">
         <summary>Sizes not true? Match a 1 € coin</summary>
         <p class="cap-note">Lay a 1 € coin on the circle and slide until they are the same size. The phone remembers.</p>
@@ -164,7 +170,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=13"></script>
+  <script type="module" src="/capture.js?v=17"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });
