@@ -343,3 +343,6 @@ label.cap-label { display: block; }
 #coin-ok path { stroke-dashoffset: 0; }   /* the coin button already shows its tick */
 .cap-true summary.done { color: var(--ok); text-decoration: none; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .cap-confirm path { stroke-dashoffset: 0; animation: none; } }
+
+/* Check the drawing, simplified (15 Dec): no specs to confirm, no bar count, no upload link; only the bar size */
+#read #read-what, #read #sum, #read #sum-ok, #read #read-src, #read #column-only, #read .cap-or { display: none !important; }

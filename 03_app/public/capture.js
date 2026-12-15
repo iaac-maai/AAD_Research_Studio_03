@@ -195,16 +195,14 @@ function choose(name, how = "") {
 
 // "Looks right" only works once the user has tapped the drawing description and a bar size
 function gate() {
-  const ready = !!(state.okSum && state.okBar);
+  const ready = !!state.okBar; // only the bar size is confirmed here: the drawing specs and bar count are taken as read
   $("start").disabled = !ready;
   $("sum").classList.toggle("ok", !!state.okSum);
   $("sum-ok").classList.toggle("ok", !!state.okSum); $("sum-ok").classList.toggle("in", !!state.okSum);
   $("sum-ok").setAttribute("aria-pressed", String(!!state.okSum));
   $("sum-ok-text").textContent = state.okSum ? "Drawing confirmed" : "Confirm the drawing";
   $("bar").classList.toggle("ok", !!state.okBar);
-  $("gate-hint").textContent = ready ? "" : !state.okSum && !state.okBar
-    ? "Confirm the drawing and tap the bar size"
-    : !state.okSum ? "Confirm the drawing" : "Tap the bar size to confirm it";
+  $("gate-hint").textContent = ready ? "" : "Tap the bar size to confirm it";
 }
 $("sum-ok").onclick = () => { state.okSum = !state.okSum; gate(); }; // a real button: tapping the text wasn't obvious
 
