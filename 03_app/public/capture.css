@@ -188,8 +188,3 @@ label.cap-label { display: block; }
 .cap-sub { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; text-transform: none; margin: 6px 0 4px; }
 .cap-or { margin: 10px 0 0; font: 500 11px var(--mono, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #666); }
 .cap-or .cap-link { color: var(--ink); text-decoration: underline; cursor: pointer; }
-/* main size: one life-size bar end for the chosen size, then a line of tags */
-.size-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; }
-.size-life { flex: none; min-width: 40px; display: flex; justify-content: center; }
-.sizes-tags { flex: 1; }
-.sizes-tags button[aria-pressed="true"] { background: var(--ink); color: var(--paper, #fff); opacity: 1; }

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
   <link rel="stylesheet" href="/style.css?v=12">
-  <link rel="stylesheet" href="/capture.css?v=31">
+  <link rel="stylesheet" href="/capture.css?v=29">
 </head>
 <body class="cap">
   <!-- Landing: the team's logo animation (intro.mp4, ~5 s), then step 1. Once per visit, not on "Check another". -->
@@ -80,8 +80,8 @@
       <p class="muted cap-note" id="read-src"></p>
       <p class="cap-note cap-missing" id="read-missing" hidden></p>
 
-      <p class="cap-label">Main bar size · hold a real bar to the circle</p>
-      <div class="size-row"><span class="size-life" id="bar-life" aria-hidden="true"></span><div class="chips bar2 sizes-tags" id="bar"></div></div>
+      <p class="cap-label">Main bar size · hold a real bar to the screen</p>
+      <div class="chips sizes" id="bar"></div>
       <!-- A second size, when the photo has two: a mat's cross bars, or a column's stirrups -->
       <button class="quiet cap-add2" id="add2" type="button">+ Add a second bar size</button>
       <p class="bar2-line" id="bar2-box" hidden>
@@ -173,7 +173,7 @@
     <button class="quiet cap-again" id="again" type="button">Check another</button>
   </section>
 
-  <script type="module" src="/capture.js?v=31"></script>
+  <script type="module" src="/capture.js?v=19"></script>
   <script>
     // Phones only show :active after a touch listener exists; .pushed keeps the press visible for a beat on a quick tap
     document.addEventListener("touchstart", () => {}, { passive: true });
