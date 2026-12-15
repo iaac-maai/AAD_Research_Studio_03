@@ -650,3 +650,13 @@ $("send").onsubmit = (e) => {
 render();
 progress();
 fetch("/api/wake").catch(() => {}); // start the model server waking while the worker sets up
+
+// Checking: start the wire's tightening with the pliers' twist each time the page shows, and keep it still for reduced motion
+(() => {
+  const busy = document.getElementById("busy"), wire = document.querySelector(".tie-wire2");
+  if (!busy || !wire || !wire.setCurrentTime) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sync = () => { if (busy.hidden) return; wire.setCurrentTime(still ? 1.8 : 0); if (still) wire.pauseAnimations(); };
+  new MutationObserver(sync).observe(busy, { attributes: true, attributeFilter: ["hidden"] });
+  sync();
+})();

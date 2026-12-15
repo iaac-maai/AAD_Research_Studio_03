@@ -293,3 +293,5 @@ label.cap-label { display: block; }
 @media (prefers-reduced-motion: reduce) { .tw-move { animation: none; } }
 /* a hidden screen stays hidden, whatever display its own rule sets (the full-screen camera covered the other pages) */
 .cap-screen[hidden] { display: none !important; }
+/* the wire now tightens (its shape changes), it no longer scrolls like a spring */
+.tw-move { animation: none; }
