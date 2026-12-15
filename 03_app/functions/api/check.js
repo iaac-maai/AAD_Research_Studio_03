@@ -11,7 +11,7 @@ import { columnMark, projectExists, saveColumn } from "../../lib/projects.js";
 const MAX_BYTES = 8 * 1024 * 1024;
 const ZONES = ["end", "middle"];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   const form = await request.formData();
   const file = form.get("photo");
   if (!file || typeof file === "string") {
@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
   const zone = ZONES.includes(form.get("zone")) ? form.get("zone") : "end";
   const face = String(form.get("face") || "").slice(0, 20);
   const projectId = String(form.get("project") || "") || null;
-  if (projectId && !(await projectExists(env, projectId))) {
+  if (projectId && !(await projectExists(env, projectId, data.owner))) {
     return Response.json({ error: "That project no longer exists. Go back to the projects and pick it again." }, { status: 404 });
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -73,12 +73,12 @@ export async function onRequestPost({ request, env }) {
   }
   await env.DB.prepare(
     `INSERT INTO checks (id, created_at, element, face, zone, file_name, photo_key, result_key, model, pieces, faults,
-       scale_source, schedule_json, check_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       scale_source, schedule_json, check_json, owner)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     id, createdAt, check.element || schedule.element || null, face || null, zone, file.name || null, photoKey, resultKey,
     result.model?.weights || null, (result.detections || []).length, Number(check.faults || 0),
-    check.scale?.source || null, JSON.stringify(storedSchedule), JSON.stringify(check),
+    check.scale?.source || null, JSON.stringify(storedSchedule), JSON.stringify(check), data.owner,
   ).run();
 
   // In a project: keep this schedule on its column, and tie the check to the project and column

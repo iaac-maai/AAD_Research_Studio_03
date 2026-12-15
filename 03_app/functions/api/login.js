@@ -1,12 +1,25 @@
-// POST /api/login with a form field "password": sets the login cookie
+// POST /api/login: either email + password (a customer account) or the team password. Sets the login cookie.
 import { authToken } from "../_middleware.js";
+import { hashPassword, sameHex, startSession } from "../../lib/accounts.js";
 
 export async function onRequestPost({ request, env }) {
   const form = await request.formData();
-  const password = form.get("password") || "";
+  const email = String(form.get("email") || "").trim().toLowerCase();
+  const password = String(form.get("password") || "");
+
+  if (email) {
+    const user = await env.DB.prepare("SELECT id, salt, pass_hash FROM users WHERE email = ?").bind(email).first();
+    if (!user || !sameHex(await hashPassword(password, user.salt), user.pass_hash)) {
+      return Response.redirect(new URL("/login?wrong=1", request.url), 302);
+    }
+    return new Response(null, {
+      status: 302,
+      headers: { Location: "/capture", "Set-Cookie": await startSession(env.DB, user.id, request) },
+    });
+  }
 
   if (!env.APP_PASSWORD || password !== env.APP_PASSWORD) {
-    return Response.redirect(new URL("/login?wrong=1", request.url), 302);
+    return Response.redirect(new URL("/login?team=1&wrong=1", request.url), 302);
   }
 
   const token = await authToken(env.APP_PASSWORD);

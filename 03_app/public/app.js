@@ -710,6 +710,7 @@ async function loadHistory() {
 // ---- Step rail: what's done, and where you are -------------------------------------------------------------------
 function railState() {
   const links = Object.fromEntries([...document.querySelectorAll(".rail a")].map((a) => [a.dataset.step, a]));
+  if (!links.photo) return; // the step tabs were removed from the page
   links.photo.classList.toggle("done", !!$("photo").files?.length);
   links.schedule.classList.toggle("done", !$("schedule-problems").children.length && !!chipValue($("s-bar")));
   links.result.classList.toggle("done", !!current);

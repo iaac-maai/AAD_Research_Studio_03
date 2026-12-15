@@ -3,8 +3,8 @@
 import { validateSchedule } from "../../../../lib/schedule.js";
 import { columnMark, projectExists, saveColumn } from "../../../../lib/projects.js";
 
-export async function onRequestPost({ params, request, env }) {
-  if (!(await projectExists(env, params.id))) return Response.json({ error: "No project with that id." }, { status: 404 });
+export async function onRequestPost({ params, request, env, data }) {
+  if (!(await projectExists(env, params.id, data.owner))) return Response.json({ error: "No project with that id." }, { status: 404 });
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: "Send the column as JSON." }, { status: 400 }); }
   const schedule = body.schedule || null;

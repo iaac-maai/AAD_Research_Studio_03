@@ -18,7 +18,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const ZONES = ["end", "middle"];
 const VIEWS = ["front", "left", "right", "corner", "extra"];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   const startedAt = Date.now();
   const form = await request.formData();
   let meta, schedule;
@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
       { status: 400 });
   }
   const projectId = String(form.get("project") || "") || null;
-  if (projectId && !(await projectExists(env, projectId))) {
+  if (projectId && !(await projectExists(env, projectId, data.owner))) {
     return Response.json({ error: "That project no longer exists. Go back to the projects and pick it again." }, { status: 404 });
   }
   const frames = [];
@@ -81,7 +81,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   // 2. Merge the views
-  const earlier = await earlierFingerprints(env);
+  const earlier = await earlierFingerprints(env, data.owner);
   const views = frames.map((f, i) => {
     const counts = results[i]?.counts || {};
     const retake = [];
@@ -107,7 +107,7 @@ export async function onRequestPost({ request, env }) {
   const routed = route(front, results.filter((_, i) => i !== frontIndex));
   const engineer = [...integ.flags, ...routed.unsure.map((u) => `not sure: ${u.detail} (${u.why})`),
     ...(check.checks || []).filter((c) => c.near_limit).map((c) => c.detail)];
-  const merged = { light: light(check, retake, engineer, routed), actions: actions(check, 3, routed), retake,
+  const merged = { light: light(check, retake, engineer, routed), actions: actions(check, 20, routed), retake,
     integrity: { ...integ, flags: engineer }, routing: routed, views,
     timing: { ms: Date.now() - startedAt, model: front.model?.weights || null } };
 
@@ -124,12 +124,12 @@ export async function onRequestPost({ request, env }) {
 
   await env.DB.prepare(
     `INSERT INTO checks (id, created_at, element, face, zone, file_name, photo_key, result_key, model, pieces, faults,
-       scale_source, schedule_json, check_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       scale_source, schedule_json, check_json, owner)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     id, createdAt, check.element || schedule.element || null, face || null, zone, `walk-around, ${frames.length} views`,
     photoKey, resultKey, front.model?.weights || null, (front.detections || []).length, Number(check.faults || 0),
-    check.scale?.source || null, JSON.stringify(storedSchedule), JSON.stringify(check),
+    check.scale?.source || null, JSON.stringify(storedSchedule), JSON.stringify(check), data.owner,
   ).run();
 
   // In a project: keep this schedule on its column, and tie the check to the project and column (as /api/check does)
@@ -165,12 +165,13 @@ export async function onRequestPost({ request, env }) {
   });
 }
 
-async function earlierFingerprints(env) {
+async function earlierFingerprints(env, owner) {
   try {
     const { results } = await env.DB.prepare(
       `SELECT f.dhash, f.check_id, f.server_time AS created_at, c.element FROM frames f
-       LEFT JOIN checks c ON c.id = f.check_id WHERE f.dhash IS NOT NULL ORDER BY f.server_time DESC LIMIT 2000`,
-    ).all();
+       JOIN checks c ON c.id = f.check_id WHERE f.dhash IS NOT NULL AND COALESCE(c.owner, 'team') = ?
+       ORDER BY f.server_time DESC LIMIT 2000`,
+    ).bind(owner).all();
     return results || [];
   } catch {
     return []; // the frames table isn't there yet

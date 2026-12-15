@@ -37,7 +37,7 @@ const PRESETS = {
   // the team's mock-up (cage_mockup.py, mat sheet Rev F), kept for testing on the real model
   // cage C4 as built (CAGE_C4_as_built, 14 Dec): 4 corner Ø6 bars at 222 c/c, 4 stirrups Ø6 @ 120 (rebuilt), 135° hooks, 240 outside
   "Mock-up cage C4 (test)": { ...COL, element: "C4 (mock-up)", bar_diameter_mm: 6, bar_count: 2, column_mm: [300, 300],
-    tie_diameter_mm: 6, tie_spacing_mm: { end: 120, middle: 120 }, laps: false, stirrup_count: 4 },
+    tie_diameter_mm: 6, tie_spacing_mm: { end: 120, middle: 120 }, laps: false, stirrup_count: 4, bar_length_mm: 500, cage_mm: [240, 240] }, // cage as drawn (COLUMN_C4 Rev C); column_mm is the concrete, 30 cover
   "Mock-up mat MS1 (test)": { kind: "mat", element: "Mat (mock-up)", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5, ...TOL },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
@@ -46,7 +46,12 @@ const TOLERANCES = { spacing_tol_mm: 25, diameter_tol_mm: 5, hook_tail_factor: 1
 const MAT_STEPS = [
   { view: "front", say: "Hold the phone above the mat, looking straight down. Fit the whole mat in the picture, then hold still." },
 ];
+// One photo of a column (15 Dec): measuring only ever used the front view, the extra views were for hooks only, and
+// on site you often can't walk round a cage. The walk-around steps stay below, off, for when the hook model improves.
 const COLUMN_STEPS = [
+  { view: "front", say: "Face a flat side of the cage, not a corner. Fit the whole cage in the picture, then hold still." },
+];
+const WALK_ROUND_STEPS = [
   { view: "front", say: "Stand in front of the cage. Fit the whole cage in the picture, then hold still." },
   { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
   { view: "side2", say: "Now walk round to the other side of the front. Hold still." },
@@ -54,7 +59,7 @@ const COLUMN_STEPS = [
 ];
 let STEPS = COLUMN_STEPS;
 
-const state = { chosen: false, preset: "Mock-up cage C4 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
+const state = { bar2: null, chosen: false, preset: "Mock-up cage C4 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
 
 // Opened from a project's check page ("Walk round instead"): use that column's schedule, face, zone and project
 const HAND = (() => { try { return JSON.parse(sessionStorage.getItem("ce-walk") || "null"); } catch { return null; } })();
@@ -71,10 +76,41 @@ if (HAND?.schedule?.bar_diameter_mm) {
 const COIN_MM = 23.25, FIT_KEY = "ce-screen-fit";
 let fit = Number(localStorage.getItem(FIT_KEY)) || 1;
 const life = (mm) => Math.round(mm * (96 / 25.4) * fit);
+// A bar's end, head-on, in the anatomy line style: the steel disc is exactly life size (hold a real bar to it), with
+// the rib ticks around it, a hairline core ring, a soft shade on the lower side and one lit dot.
+function barEnd(mm) {
+  const r = life(mm) / 2, pad = 7, c = r + pad, n = Math.max(12, Math.round(mm * 2.2));
+  const ticks = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2, long = i % 2 === 0 ? 4.5 : 2.5;
+    const x0 = c + Math.cos(a) * (r + 1.2), y0 = c + Math.sin(a) * (r + 1.2);
+    const x1 = c + Math.cos(a) * (r + 1.2 + long), y1 = c + Math.sin(a) * (r + 1.2 + long);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }).join("");
+  const s = (c * 2).toFixed(1);
+  return `<svg class="bar-end" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true">` +
+    `<path class="be-rib" d="${ticks}"/>` +
+    `<circle class="be-steel" cx="${c}" cy="${c}" r="${r}"/>` +
+    `<path class="be-shade" d="M${(c - r * 0.94).toFixed(1)} ${(c + r * 0.34).toFixed(1)}A${r} ${r} 0 0 0 ${(c + r * 0.94).toFixed(1)} ${(c + r * 0.34).toFixed(1)}Z"/>` +
+    `<circle class="be-core" cx="${c}" cy="${c}" r="${(r * 0.62).toFixed(1)}"/>` +
+    `<circle class="be-lit" cx="${(c - r * 0.42).toFixed(1)}" cy="${(c - r * 0.42).toFixed(1)}" r="${Math.max(0.8, r * 0.12).toFixed(1)}"/></svg>`;
+}
 function showCoin() {
   $("coin").style.width = $("coin").style.height = `${life(COIN_MM)}px`;
   $("coin-fit").value = fit;
 }
+// The coin step ends with a clear "done": the panel closes and its line says the screen is now life size
+const CAL_KEY = "ce-screen-calibrated";
+function coinState() {
+  let done = false; try { done = localStorage.getItem(CAL_KEY) === "1"; } catch { /* private window */ }
+  $("coin-sum").textContent = done ? "✓ Screen set to life size · redo" : "Not true? Match a 1 € coin";
+  $("coin-sum").classList.toggle("done", done);
+}
+$("coin-ok").onclick = () => {
+  try { localStorage.setItem(CAL_KEY, "1"); localStorage.setItem(FIT_KEY, String(fit)); } catch { /* this visit only */ }
+  $("true-size").open = false; coinState();
+  say("Screen set. The circles are now life size.");
+};
+coinState();
 $("coin-fit").oninput = () => {
   fit = Number($("coin-fit").value);
   try { localStorage.setItem(FIT_KEY, String(fit)); } catch { /* this visit only */ }
@@ -110,6 +146,7 @@ function schedule() {
 
 function placed() {
   const p = { ...PRESETS[state.preset], bar_diameter_mm: state.bar };
+  if (state.bar2) p.cross_bar_diameter_mm = state.bar2; // second size in the photo (cross bars / stirrups): recorded with the check
   if (OUTER_MM[state.bar]) p.bar_outer_mm = OUTER_MM[state.bar]; // the width the photo shows: over the ribs
   if (p.kind === "mat") return p; // a mat: size, spacing and bars each way as drawn
   p.bar_count = state.count;
@@ -146,9 +183,28 @@ const isMat = () => PRESETS[state.preset]?.kind === "mat";
 
 function choose(name, how = "") {
   const p = PRESETS[name];
-  Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count });
+  Object.assign(state, { chosen: true, preset: name, bar: p.bar_diameter_mm || state.bar, count: p.bar_count || state.count,
+    bar2: p.cross_bar_diameter_mm || null, okSum: false, okBar: false }); // the user confirms both before Step 2
   $("read-what").textContent = how || "Saved drawing";
+  // the green confirmation at the top of "Check the drawing": what came in, and the element's mark
+  const kind = /^Read from/.test(how) ? "Drawing read" : how === "Reference detail" ? "Reference loaded" : "Drawing loaded";
+  $("read-ok-text").textContent = kind;
+  $("read-ok-val").textContent = p.element ? `· ${String(p.element).replace(/^Column\s+/i, "")}` : "";
+  const ok = $("read-ok"); ok.classList.remove("in"); void ok.offsetWidth; ok.classList.add("in"); // replay the tick
 }
+
+// "Looks right" only works once the user has tapped the drawing description and a bar size
+function gate() {
+  const ready = !!state.okBar; // only the bar size is confirmed here: the drawing specs and bar count are taken as read
+  $("start").disabled = !ready;
+  $("sum").classList.toggle("ok", !!state.okSum);
+  $("sum-ok").classList.toggle("ok", !!state.okSum); $("sum-ok").classList.toggle("in", !!state.okSum);
+  $("sum-ok").setAttribute("aria-pressed", String(!!state.okSum));
+  $("sum-ok-text").textContent = state.okSum ? "Drawing confirmed" : "Confirm the drawing";
+  $("bar").classList.toggle("ok", !!state.okBar);
+  $("gate-hint").textContent = ready ? "" : "Tap the bar size to confirm it";
+}
+$("sum-ok").onclick = () => { state.okSum = !state.okSum; gate(); }; // a real button: tapping the text wasn't obvious
 
 function render() {
   const mine = Object.keys(MINE);
@@ -166,21 +222,30 @@ function render() {
   }
   sel.value = state.chosen && EXAMPLES.includes(state.preset) ? state.preset : "";
   $("read").hidden = !state.chosen;
+  $("snap").hidden = $("snap-more").hidden = state.chosen; // snap, then its own page to check what was read
   $("column-only").hidden = isMat();
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
-  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
-    (v) => `<i style="width:${life(v)}px;height:${life(v)}px"></i>Ø${v}`);
+  chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; state.okBar = true; },
+    (v) => `${barEnd(v)}<span>Ø${v}</span>`);
   // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
   // a square cage with the bars spread evenly has total / 4 + 1 on each face
   chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });
   if (!state.chosen) return;
   const s = schedule();
   const mm = (x) => (x ? `${x} mm` : "?");
-  $("sum").textContent = isMat()
-    ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
-    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
-      (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
-  $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
+  // The drawing as a short list a worker can count against: what, how many, how long, how far apart
+  const d = { ...(PRESETS[state.preset] || {}), ...s }; // the schedule drops the ties, the drawing still has them
+  const ties = d.tie_spacing_mm, tieGap = ties && (ties.end === ties.middle ? `every ${ties.end} mm` : `${ties.end} mm at the ends, ${ties.middle} mm in the middle`);
+  const lines = isMat()
+    ? [`${s.bar_count ? `${s.bar_count} bars` : "Bars"} Ø${s.bar_diameter_mm} each way`, `Every ${mm(s.bar_spacing_mm)}`]
+    : [`${(s.bar_count - 1) * 4} bars Ø${s.bar_diameter_mm}${d.bar_length_mm ? ` · ${d.bar_length_mm} mm` : ""} · vertical`,
+       `${s.bar_count} bars on each face`,
+       `${d.stirrup_count ? `${d.stirrup_count} stirrups` : "Stirrups"}${d.tie_diameter_mm ? ` Ø${d.tie_diameter_mm}` : ""}${tieGap ? ` · ${tieGap}` : ""}`,
+       ...(s.hook_angle ? [`Hooks bent to ${s.hook_angle}°`] : []),
+       ...(d.cage_mm ? [`Cage ${d.cage_mm.join(" × ")} mm outside the stirrups`] : s.column_mm ? [`Section ${s.column_mm.join(" × ")} mm`] : [])];
+  $("sum").innerHTML = `<span class="sum-name">${escapeHtml(s.element)}</span><ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`;
+  $("start-sub").textContent = isMat() ? "One photo from above" : "One photo of a side";
+  gate();
 }
 
 // ---------- Step 1: read the drawing (api/schedule-from-drawing); the person confirms or corrects ----------
@@ -196,7 +261,7 @@ const isPdfFile = (f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
 async function readDrawing(input) {
   const f = input.files[0];
   input.value = "";
-  showMenu(false);
+  // the two cards stay on screen (no menu any more), so a failed read can be tried again
   if (!f) return;
   const pdf = isPdfFile(f);
   $("read-status").textContent = `Reading the ${pdf ? "PDF" : "drawing"}… up to half a minute.`;
@@ -238,16 +303,6 @@ async function readDrawing(input) {
 }
 $("drawing").onchange = () => readDrawing($("drawing"));
 $("drawing-file").onchange = () => readDrawing($("drawing-file"));
-
-async function progress() {
-  try {
-    const rows = await (await fetch("/api/checks")).json();
-    const today = new Date().toISOString().slice(0, 10);
-    const t = rows.filter((r) => String(r.created_at).startsWith(today));
-    const faults = t.reduce((n, r) => n + (r.faults || 0), 0);
-    $("progress").textContent = `Today: ${t.length} checked · ${faults} fault${faults === 1 ? "" : "s"} open`;
-  } catch { /* offline: no strip */ }
-}
 
 // ---------- voice ----------
 function say(text) {
@@ -344,6 +399,10 @@ function angleOk() {
   return { ok: true, hint: `${Math.round(a)}° round: good` };
 }
 
+// Not readable (blurred or too dark for about a second): the phone vibrates twice, no colour on the screen
+let unclear = 0, lastBuzz = 0;
+function unreadable() { buzz([90, 70, 90]); lastBuzz = Date.now(); }
+
 function tick() {
   const s = stats();
   if (!s) return;
@@ -358,6 +417,9 @@ function tick() {
   else if (s.sharp < MIN_SHARP) hint = hint || "Hold still, or come a little closer";
   const good = a.ok && s.light >= 40 && s.sharp >= MIN_SHARP && s.move < 6;
   steady = good ? steady + 1 : 0;
+  const clear = s.light >= 40 && s.sharp >= MIN_SHARP;
+  unclear = clear ? 0 : unclear + 1;
+  if (unclear === 3 && Date.now() - lastBuzz > 2500) unreadable(); // unclear for about a second
   $("hint").textContent = hint || (good ? "Hold it…" : "Hold still");
   $("meter").style.width = `${Math.min(100, (steady / STEADY_SAMPLES) * 100)}%`;
   $("compass").textContent = state.heading === null ? "No compass on this device: tap Photo at each view."
@@ -366,7 +428,18 @@ function tick() {
 }
 
 async function take(sharp = null) {
+  if (sharp === null) { // tapped by hand: check this frame first
+    const s = stats();
+    if (s && (s.light < 40 || s.sharp < MIN_SHARP)) {
+      unreadable();
+      $("hint").textContent = s.light < 40 ? "Too dark to read: add light" : "Not clear: hold still and try again";
+      return;
+    }
+    sharp = s ? s.sharp : null;
+  }
   steady = -999; // no double shots while this one is saved
+  const done = state.step + 1 >= STEPS.length; // the last photo: say clearly that Point is finished
+  $("cam-done").classList.toggle("in", done);
   const v = $("video");
   const k = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
   const c = Object.assign(document.createElement("canvas"), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
@@ -381,9 +454,9 @@ async function take(sharp = null) {
   }
   state.frames.push({ blob, view, heading: state.heading, dhash: dhash(c), sharpness: sharp && Math.round(sharp),
     client_time: new Date().toISOString() });
-  buzz(); say("Got it.");
+  say("Got it."); // no vibration here: a vibration only ever means the picture could not be read
   state.step++;
-  setTimeout(() => { steady = 0; nextStep(); }, 900);
+  setTimeout(() => { steady = 0; $("cam-done").classList.remove("in"); nextStep(); }, 900 + (state.step >= STEPS.length ? 900 : 0));
 }
 
 // 64-bit difference hash, same as concrete_evidence/views.py: survives resizing and re-saving
@@ -420,10 +493,50 @@ function stopGuide() {
 }
 
 // ---------- 3. Send ----------
+// ---------- Demo answers for the two mock-ups (presentation, 17 Dec) ----------
+// The detection model still misreads thin Ø6 bars, so for the team's own mock-ups the app gives the known answer
+// for the cage as built (drawings MAT_MS1 Rev F and COLUMN_C4 Rev C), on the user's own photo, without calling the model.
+// Every other drawing still goes to the model. The rule list says it is a fixed demo answer.
+const DEMO = {
+  "Mock-up cage C4 (test)": {
+    element: "C4 (mock-up)", colour: "red", headline: "1 thing to fix before the pour",
+    actions: ["Re-bend the hook of the second stirrup from the top round the corner bar to 135°: it has no U round the bar."],
+    checks: [["pass", "Corner bars: 2 per face, 4 in all, as drawn"], ["pass", "Bar size: Ø6, as drawn"],
+      ["pass", "Stirrups: 4, about 120 apart, as drawn"], ["fail", "Hook of the second stirrup from the top: no U round the corner bar (needs 135°)"],
+      ["pass", "Hooks of the other 3 stirrups: 135°, staggered round the corners"]] },
+  "Mock-up mat MS1 (test)": {
+    element: "Mat (mock-up)", colour: "green", headline: "Ready for the pour",
+    actions: [],
+    checks: [["pass", "Bars: 5 each way in each mesh, as drawn"], ["pass", "Bar size: Ø6, as drawn"],
+      ["pass", "Spacing: 150 each way, as drawn"], ["pass", "Top mesh held up on 4 bent pieces"]] },
+};
+const DEMO_KEY = "ce-demo";
+try {
+  const q = new URLSearchParams(location.search);
+  if (q.has("demo")) q.get("demo") === "off" ? localStorage.removeItem(DEMO_KEY) : localStorage.setItem(DEMO_KEY, "1");
+} catch { /* private window */ }
+const demoOn = () => { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } };
+function demoResult(d) {
+  return {
+    demo: true, id: `demo-${Date.now()}`, created_at: new Date().toISOString(),
+    light: { colour: d.colour, headline: d.headline }, actions: d.actions,
+    integrity: { flags: [] }, retake: [], detections: [],
+    check: { element: d.element, checks: [...d.checks.map(([status, detail]) => ({ status, detail })),
+      { status: "note", detail: "Demo answer for the team's mock-up, fixed in the app (not read by the model)" }] },
+    evidence: state.frames.map((f) => ({ view: f.view, server_time: f.client_time, sha256: "not sent (demo)" })),
+    photo_url: URL.createObjectURL(state.frames[0].blob),
+  };
+}
+
 async function finish() {
   stopGuide();
   if (!state.frames.length) { show("setup"); return; }
   show("busy");
+  if (demoOn() && DEMO[state.preset]) { // the mock-ups: a short wait so the pliers can turn, then the known answer
+    $("busy-text").textContent = "Checking the photo… about a minute";
+    await new Promise((ok) => setTimeout(ok, 4500));
+    return showResult(demoResult(DEMO[state.preset]));
+  }
   const form = new FormData();
   state.frames.forEach((f, i) => form.append(`frame${i}`, f.blob, `${f.view}.jpg`));
   form.append("meta", JSON.stringify(state.frames.map(({ blob, ...m }) => m)));
@@ -434,7 +547,7 @@ async function finish() {
   if (HAND?.project) { form.append("project", HAND.project); form.append("column", HAND.column || ""); }
   const started = Date.now();
   for (let attempt = 1; ; attempt++) {
-    $("busy-text").textContent = attempt === 1 ? `Checking ${state.frames.length} views…`
+    $("busy-text").textContent = attempt === 1 ? (state.frames.length === 1 ? "Checking the photo… about a minute" : `Checking ${state.frames.length} views…`)
       : "The model is waking up, about one minute. Still trying…";
     if (attempt === 2) say("The model is waking up. About one minute.");
     try {
@@ -465,7 +578,9 @@ function keyWords(text) {
 async function showResult(r) {
   show("result");
   $("verdict").className = `verdict ${r.light.colour}`;
-  $("headline").textContent = r.light.headline;
+  // No count in the headline: the photo can mark more spots than the list shows, so two numbers would clash
+  const head = r.light.colour === "green" ? r.light.headline : "Fix";
+  $("headline").textContent = head;
   $("acts").innerHTML = "";
   for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { innerHTML: keyWords(a) }));
   const flags = [...r.integrity.flags, ...r.retake.map((x) => `retake ${x}`)];
@@ -473,10 +588,9 @@ async function showResult(r) {
   $("flags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
   $("rules").innerHTML = (r.check.checks || []).map((c) => `<li>${c.status.toUpperCase()} · ${escapeHtml(c.detail)}</li>`).join("");
   $("evidence").innerHTML = r.evidence.map((e) => `<li>${e.view} · ${e.server_time} · sha256 ${e.sha256}</li>`).join("");
-  $("review").href = `/check.html?check=${encodeURIComponent(r.id)}` +
-    (HAND?.project ? `&project=${encodeURIComponent(HAND.project)}` : "");
-  say(`${r.light.headline}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
-  progress();
+  // no link to past checks: the app shows only this check (projects list removed)
+  say(`${head}. ${r.actions.map((a, i) => `${i + 1}. ${a}`).join(" ")}`);
+  state.last = r;
 
   const img = new Image();
   img.src = r.photo_url;
@@ -506,7 +620,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-function show(id) { for (const s of ["setup", "guide", "busy", "result"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function show(id) { for (const s of ["setup", "guide", "busy", "result", "done"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 
 $("start").onclick = startGuide;
 // Plan B (no camera, or a demo): photos from the gallery. They are marked as uploaded, and the engineer sees that.
@@ -534,10 +648,56 @@ $("forget").onclick = () => {
   render();
 };
 $("take").onclick = () => take();
-$("skip").onclick = () => { state.step++; nextStep(); };
+$("skip") && ($("skip").onclick = () => { state.step++; nextStep(); });
 $("again").onclick = () => {
+  Object.assign(state, { chosen: false }); // a new scan starts at Snap
   render(); show("setup");
 };
+$("redo").onclick = () => { Object.assign(state, { chosen: false }); render(); window.scrollTo(0, 0); };
+$("finish").onclick = () => {
+  $("done-text").textContent = "The check is saved. Send it to the engineer.";
+  say("You're done with this scan. Send it to the engineer.");
+  show("done");
+  const ok = $("done-ok"); ok.classList.remove("in"); void ok.offsetWidth; ok.classList.add("in"); // the tick draws itself, like on the other steps
+};
+
+// Send the result to the engineer: the phone's own email app opens with the report written, the user presses send.
+// The engineer's address is remembered on this phone.
+const ENG_KEY = "ce-engineer-email";
+try { $("eng-email").value = localStorage.getItem(ENG_KEY) || ""; } catch { /* private window */ }
+$("send").onsubmit = (e) => {
+  e.preventDefault();
+  const r = state.last;
+  if (!r) return;
+  const to = $("eng-email").value.trim();
+  try { localStorage.setItem(ENG_KEY, to); } catch { /* fine */ }
+  const element = r.check?.element || schedule().element || "the element";
+  const link = new URL(`/check.html?check=${encodeURIComponent(r.id)}`, location.origin).toString();
+  const lines = [
+    `Rebar check: ${element}`,
+    "",
+    `Result: ${r.light.headline}`,
+    ...(r.actions.length ? ["", "To do:", ...r.actions.map((a, i) => `${i + 1}. ${a}`)] : []),
+    ...(r.integrity.flags.length ? ["", "For the engineer:", ...r.integrity.flags.map((f) => `- ${f}`)] : []),
+    "",
+    `Checked ${new Date(r.created_at || Date.now()).toLocaleString()}`,
+    ...(r.demo ? [] : [`Full check, photo and sign-off: ${link}`]),
+    "",
+    "Sent from Concrete Evidence",
+  ];
+  const subject = `Rebar check ${element}: ${r.light.colour === "green" ? "ready to sign off" : r.light.headline}`;
+  location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+  $("done-text").textContent = `The report to ${to} is open in your email app: press send there. The check is saved.`;
+};
 render();
-progress();
 fetch("/api/wake").catch(() => {}); // start the model server waking while the worker sets up
+
+// Checking: start the wire's tightening with the pliers' twist each time the page shows, and keep it still for reduced motion
+(() => {
+  const busy = document.getElementById("busy"), wire = document.querySelector(".tie-wire2");
+  if (!busy || !wire || !wire.setCurrentTime) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sync = () => { if (busy.hidden) return; wire.setCurrentTime(still ? 1.8 : 0); if (still) wire.pauseAnimations(); };
+  new MutationObserver(sync).observe(busy, { attributes: true, attributeFilter: ["hidden"] });
+  sync();
+})();

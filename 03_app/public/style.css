@@ -88,7 +88,7 @@ main { max-width: var(--w); margin: 0 auto; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend, label { display: block; color: var(--muted); margin: 0 0 .5rem; padding: 0; }
 .field { min-width: 0; }
-input[type=text], input[type=number], input[type=password], textarea {
+input:not([type]), input[type=text], input[type=email], input[type=number], input[type=password], textarea {
   width: 100%; min-height: 52px; font: 500 18px var(--font); letter-spacing: .02em; color: var(--ink);
   padding: .7rem .8rem; background: var(--paper); border: 1px solid var(--line-2); border-radius: 0; appearance: none; }
 input[type=number] { -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
@@ -309,3 +309,19 @@ body.login { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min
 /* In a project: its name above the schedule */
 .project-bar { display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; font-size: 15px; font-weight: 600; }
 .project-bar a { font-weight: 400; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Login: create account / sign in / team password */
+.auth form { display: grid; gap: 6px; }
+.auth form[hidden] { display: none; }
+.auth label { margin-top: 8px; }
+.auth .switch { margin: 12px 0 0; font-size: 14px; }
+.auth .switch a { color: inherit; text-decoration: underline; }
+
+/* Upload a photo instead of the camera */
+.cap-upload { display: flex; justify-content: center; gap: 8px; margin-top: 10px; padding: 14px; cursor: pointer; }
+/* the stacked logo in the header: CONCRETE, the C, EVIDENCE */
+.brand-logo { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; font: 800 7px/1 var(--font); letter-spacing: .32em; }
+.brand-logo > span { margin-right: -.32em; } /* keep the spaced words centred over the C */
+.brand-logo .brand-c { height: 39px; width: auto; display: block; }
+.brand-logo { transition: transform .09s ease-out; }
+.brand:active .brand-logo { transform: translateY(2px) scale(.96); }

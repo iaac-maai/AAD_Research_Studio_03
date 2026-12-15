@@ -78,8 +78,7 @@ export function light(check, retake, flags, routed = null) {
   const items = check?.checks || [];
   const fails = routed ? routed.sure.length : items.filter((c) => c.status === "fail").length;
   if (fails) {
-    const more = fails > 3 ? " · the first 3 are below" : "";
-    return { colour: "red", headline: `${fails} thing${fails === 1 ? "" : "s"} to fix before the pour${more}` };
+    return { colour: "red", headline: `${fails} thing${fails === 1 ? "" : "s"} to fix before the pour` };
   }
   if (flags.length || retake.length || routed?.unsure.length || items.some((c) => c.status === "unknown")) {
     return { colour: "amber", headline: "The engineer needs to look at this one" };

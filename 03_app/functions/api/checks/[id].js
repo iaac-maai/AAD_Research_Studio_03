@@ -2,8 +2,8 @@ import { getFile } from "../../../lib/storage.js";
 
 // GET /api/checks/<id>: one check with its schedule, the check result, every review decision so far, and each piece
 // the model found (outline, direction, length and width), so the page can colour pieces by angle and list measurements
-export async function onRequestGet({ params, env }) {
-  const row = await env.DB.prepare("SELECT * FROM checks WHERE id = ?").bind(params.id).first();
+export async function onRequestGet({ params, env, data }) {
+  const row = await env.DB.prepare("SELECT * FROM checks WHERE id = ? AND COALESCE(owner, 'team') = ?").bind(params.id, data.owner).first();
   if (!row) return Response.json({ error: "No check with that id." }, { status: 404 });
   const { results: reviews } = await env.DB.prepare(
     "SELECT fault_index, decision, note, reviewer, created_at FROM reviews WHERE check_id = ? ORDER BY created_at",
