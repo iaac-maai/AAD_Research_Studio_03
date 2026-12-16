@@ -55,7 +55,7 @@ def test_traffic_light_and_at_most_three_actions():
     assert light(ok, None, True, [])["colour"] == "green"
     assert light(ok, None, True, ["reused"])["colour"] == "amber"
     assert light(ok, {"status": "fix"}, True, [])["colour"] == "red"
-    assert actions(ok, {"status": "fix"})[0].startswith("Bend not correct: bend the tie hooks to 135")
+    assert actions(ok, {"status": "fix"})[0].startswith("Check the stirrup hooks: none is bent round the bar to 135")
 
 
 class OneBarModel:
@@ -120,7 +120,7 @@ def test_the_hook_line_gets_a_marker_on_each_90_degree_hook():
 
     ok = {"checks": [{"check": "bar_count", "status": "pass"}], "fixes": [], "fix_ids": []}
     (text, ids), = actions_with_ids(ok, {"status": "fix"}, hook_ids=[7, 8, 9])
-    assert text.startswith("Bend not correct") and ids == [7, 8, 9]
+    assert text.startswith("Check the stirrup hooks") and ids == [7, 8, 9]
     img = np.zeros((400, 600, 3), np.uint8)
     dets = [{"track_id": 7, "centre_px": [50, 50]}, {"track_id": 8, "centre_px": [550, 50]},
             {"track_id": 9, "centre_px": [300, 350]}]

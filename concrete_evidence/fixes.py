@@ -5,7 +5,8 @@ Read on a phone next to the cage or mat, so one line each, in the worker's words
   app's track numbers (the worker may stand on any side, so the photo is the reference);
 - what to do with it, with a direction and a distance ("move it 35 mm to the left");
 - when the photo can't be sure, measure first ("measure with a tape ... it should be 150 mm");
-- a wrong bend said plainly ("Bend not correct: re-bend the hook at the top left to 135°").
+- a wrong bend said plainly ("Check the hook of the 6th stirrup from the top of the photo:
+  it isn't bent round the bar to 135°").
 In brackets: what the photo reads against what the drawing needs. Every instruction waits for the same human
 review as its fault. The track numbers of the bars each line is about go alongside (fix_ids), for the photo
 markers only.
@@ -50,6 +51,13 @@ def _away(side: str, forward: bool) -> str:
     return "to the right" if forward else "to the left"
 
 
+def _hook(item: dict) -> str:
+    """'the hook of the 4th stirrup from the top of the photo', else 'the hook at the top left'."""
+    if item.get("stirrup"):
+        return f"the hook of the {_ord(item['stirrup'])} stirrup from the top of the photo"
+    return f"the hook at the {item.get('where') or 'marked spot'}"
+
+
 def _ask(item: dict) -> str:
     """Drawing against the code: a question for the engineer, with the two numbers."""
     d, m, e = item.get("detail", ""), item.get("measured"), item.get("expected")
@@ -86,8 +94,7 @@ def _measure(item: dict) -> str | None:
     if c == "spacing":
         return f"Measure the gap between the marked bars with a tape: it should be {e:g} mm (the photo reads {m:g})."
     if c == "hook_tail":
-        where = item.get("where") or "marked spot"
-        return f"Measure the tail of the hook at the {where} with a tape: at least {e:g} mm (the photo reads {m:g})."
+        return f"Measure the tail of {_hook(item)} with a tape: at least {e:g} mm (the photo reads {m:g})."
     if c == "lap_length":
         return f"Measure the overlap at {_one(item)} with a tape: at least {e:g} mm (the photo reads {m:g})."
     if c == "tie_spacing":
@@ -111,12 +118,10 @@ def _fix(item: dict) -> str | None:
         return (f"Add {_n(n, 'tie')} {item['from_mm']:g}–{item['to_mm']:g} mm below the top tie "
                 f"(gap {m:g} mm, max {e:g} mm here).")
     if c == "hook_angle":
-        where = item.get("where") or "marked spot"
-        return (f"Bend not correct: re-bend the hook at the {where} to {e}° "
-                f"(it is {m}°; 90° hooks open in earthquakes).")
+        return (f"Check {_hook(item)}: it isn't bent round the bar to {e}° (the photo reads {m}°; "
+                f"a hook that isn't closed opens in an earthquake).")
     if c == "hook_tail":
-        where = item.get("where") or "marked spot"
-        return (f"Tail too short on the hook at the {where}: replace that tie with one with a longer tail "
+        return (f"Tail too short on {_hook(item)}: replace that stirrup with one with a longer tail "
                 f"(tail {m:g} mm, needs {e:g} mm).")
     if c == "lap_length":
         return (f"Lap too short at {_one(item)}: add a splice bar beside it, lapping {e:g} mm each way "
@@ -124,6 +129,9 @@ def _fix(item: dict) -> str | None:
     if c == "schedule_vs_code":
         return _ask(item)
     return None
+
+
+HOOKS_BY_HAND = "Check every stirrup hook by hand: the app couldn't see them in this photo."
 
 
 def instructions(result: dict, with_ids: bool = False) -> list:
@@ -135,6 +143,18 @@ def instructions(result: dict, with_ids: bool = False) -> list:
     if gap:  # the gap line already says where to add the bar, so the bare count line would repeat it
         fails = [i for i in fails if not (i["check"] == "bar_count" and i["measured"] < i["expected"])]
     out, skip = [], set()
+    extra = any(i["check"] == "bar_count" and i["measured"] > i["expected"] for i in fails)
+    for k, item in enumerate(fails):  # an extra bar first: it is the one thing to take out
+        if k in skip:
+            continue
+        nxt = fails[k + 1] if k + 1 < len(fails) else None
+        gone = _extra_bar(item, nxt, extra)
+        if gone:
+            out.append(gone)
+            skip |= {k, k + 1} if nxt is not None and gone[2] else {k}
+    if any(k in skip for k in range(len(fails))):  # the remove line says it: no "count by hand" line as well
+        skip |= {k for k, i in enumerate(fails) if i["check"] == "bar_count" and i["measured"] > i["expected"]}
+    out = [(t, ids) for t, ids, _ in out]
     for k, item in enumerate(fails):
         if k in skip:
             continue
@@ -146,6 +166,8 @@ def instructions(result: dict, with_ids: bool = False) -> list:
         text = _fix(item)
         if text:
             out.append((text, item.get("track_ids", [])))
+    if any(i["check"] == "hooks" and i["status"] == "unknown" for i in items):  # never stay silent on the hooks
+        out.append((HOOKS_BY_HAND, []))
     for item in items:
         if item.get("near_limit"):
             text = _measure(item)
@@ -174,3 +196,29 @@ def _shifted_bar(a: dict, b: dict | None) -> tuple[str, list] | None:
     bar_id = a["track_ids"][a["between"].index(n)]
     return (f"Move {_bar(n, side)} {off:g} mm {_away(side, forward)}, then check with a tape "
             f"(gaps {m1:g} and {m2:g} mm, should be {e:g} mm).", [bar_id])
+
+
+def _extra_bar(a: dict, b: dict | None, extra: bool) -> tuple[str, list, bool] | None:
+    """A bar too many. Put in the middle of a space, it makes two short gaps side by side that add up to one
+    spacing; put outside the last bar, it makes one short gap at the edge. Either way: remove that bar.
+    Returns (text, its track id, whether it used b too)."""
+    if not extra or a["check"] != "spacing" or "between" not in a:
+        return None
+    e = a.get("expected")
+    if (b and b["check"] == "spacing" and "between" in b and b.get("expected") == e
+            and len(set(a["between"]) & set(b["between"])) == 1):
+        m1, m2 = a["measured"], b["measured"]
+        if m1 < e and m2 < e and abs(m1 + m2 - e) <= 0.35 * e:
+            n = (set(a["between"]) & set(b["between"])).pop()
+            bar_id = a["track_ids"][a["between"].index(n)]
+            return (f"Remove {_bar(n, a['side'])}: it is an extra bar, between two bars that are already "
+                    f"{m1 + m2:g} mm apart (the drawing has {e:g} mm).", [bar_id], True)
+    m = a["measured"]
+    if m < 0.75 * e:  # one short gap at the edge of the mat: the outer bar is the extra one
+        lo, hi = a["between"]
+        if lo == 1 or hi == a.get("last"):
+            n = lo if lo == 1 else hi
+            bar_id = a["track_ids"][a["between"].index(n)]
+            return (f"Remove {_bar(n, a['side'])}: it is an extra bar, only {m:g} mm from the next one "
+                    f"(the drawing has {e:g} mm).", [bar_id], False)
+    return None

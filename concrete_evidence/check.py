@@ -244,8 +244,24 @@ def check_spacing(bars, s, mm, laps=frozenset()):
         else:
             detail = f"gap of {gap} mm, scheduled {sp:g} ± {tol:g} mm"
         out.append({**_item("spacing", "fail", detail, gap, sp, (a["ids"][0], b["ids"][0])),
-                    "between": [a["n"], b["n"]], "side": where["side"]})
+                    "between": [a["n"], b["n"]], "side": where["side"], "last": where["list"][-1]["n"]})
     return out or [_item("spacing", "pass", f"{len(found)} gaps, all {sp:g} ± {tol:g} mm")]
+
+
+def directions(bars, s) -> list[list]:
+    """A mat's bars split by the way they run: the biggest group of parallel bars first, then the rest that run
+    together the other way. Averaging every angle at once would mix the two ways of a mat into nonsense."""
+    left = [b for b in bars if b.get("angle_deg") is not None]
+    out = []
+    while left and len(out) < 2:
+        best = max(left, key=lambda b: sum(_angle_gap(o["angle_deg"], b["angle_deg"]) <= s["parallel_deg"]
+                                           for o in left))
+        group = [o for o in left if _angle_gap(o["angle_deg"], best["angle_deg"]) <= s["parallel_deg"]]
+        if len(group) < 2:
+            break
+        out.append(group)
+        left = [o for o in left if o not in group]
+    return out
 
 
 def _main_angle(angles):
@@ -352,6 +368,19 @@ def _where(d, dets) -> str:
     return f"{v} {h}".strip() or "centre"
 
 
+def _stirrup_of(hooks, dets, s) -> dict:
+    """Name each hook by its stirrup, counted from the top of the photo, but only when every stirrup of the
+    drawing is found (stirrup_count): on a close-up of stirrups 5 and 6 a count would say '1st' and '2nd'.
+    A hook belongs to the stirrup whose centre is nearest it up and down."""
+    want = s.get("stirrup_count")
+    ties = sorted((d for d in dets if d.get("class") == "tie" and d.get("centre_px")), key=lambda d: d["centre_px"][1])
+    if not want or len(ties) != int(want):
+        return {}
+    ys = [t["centre_px"][1] for t in ties]
+    return {id(h): 1 + min(range(len(ys)), key=lambda k: abs(ys[k] - h["centre_px"][1]))
+            for h in hooks if h.get("centre_px")}
+
+
 def check_hooks(dets, s, mm, limits=None):
     """Hook angle and tail. The model names the hook (hook_90 / hook_135); the axis polyline measures the bend
     and the tail (axis.py). Without an axis the tail falls back to the outline length, an upper estimate."""
@@ -359,6 +388,7 @@ def check_hooks(dets, s, mm, limits=None):
     if not hooks:
         return [_item("hooks", "unknown", "no hooks seen in this frame")]
     want, tol = int(s["hook_angle"]), float(s["bend_tol_deg"])
+    nth = _stirrup_of(hooks, dets, s)
     by_angle = (limits or {}).get("hook_tail_min_by_angle_mm")  # Eurocode 2 only: the tail depends on the bend
     out = []
     for h in hooks:
@@ -370,18 +400,19 @@ def check_hooks(dets, s, mm, limits=None):
         seen = f" (measured bend about {bend:.0f} degrees in the photo)" if bend is not None else ""
         if angle != want:
             out.append(_item("hook_angle", "fail", f"{angle} degree hook, scheduled {want}{seen}", angle, want,
-                             [h["track_id"]]) | {"where": _where(h, dets)})
+                             [h["track_id"]]) | {"where": _where(h, dets), "stirrup": nth.get(id(h))})
         elif bend is not None and abs(bend - want) > tol:
             out.append(_item("hook_angle", "fail",
                              f"hook bent about {bend:.0f} degrees in the photo, scheduled {want} ± {tol:g}: "
                              "check it square-on, a slanted view changes the angle", round(bend), want,
-                             [h["track_id"]]) | {"where": _where(h, dets)})
+                             [h["track_id"]]) | {"where": _where(h, dets), "stirrup": nth.get(id(h))})
         t_px = axis.tail_px(h) if h.get("segments_px") else h.get("length_px")
         if t_px:
             tail = round(t_px * mm, 1)
             if tail < tail_min:
                 out.append(_item("hook_tail", "fail", f"hook tail about {tail} mm, needs at least {tail_min:g} mm",
-                                 tail, tail_min, [h["track_id"]]) | {"where": _where(h, dets)})
+                                 tail, tail_min, [h["track_id"]])
+                           | {"where": _where(h, dets), "stirrup": nth.get(id(h))})
     if out:
         return out
     if any(h.get("length_px") or h.get("segments_px") for h in hooks):
@@ -488,21 +519,28 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
     if mm is None:
         items += [_item("scale", "unknown", "no markers and no bar outlines: nothing can be measured")]
     else:
-        laps = check_laps(bars, s, mm) if s.get("kind") != "mat" else []  # a mat's meshes cross, they don't lap
+        # a mat's meshes cross, they don't lap; a schedule can also say there are no laps (a short mock-up cage)
+        laps = check_laps(bars, s, mm) if s.get("kind") != "mat" and s.get("laps", True) else []
         pairs = frozenset(tuple(i["track_ids"]) for i in laps)
-        items += (check_count(bars, s, pairs, mm) + check_diameter(bars, s, mm, source)
-                  + check_spacing(bars, s, mm, pairs))
+        # a mat runs both ways: count and space each way on its own; a column face has one layer
+        ways = directions(bars, s) if s.get("kind") == "mat" else [bars]
+        items += check_diameter(bars, s, mm, source)
+        for way in ways or [bars]:
+            items += check_count(way, s, pairs, mm) + check_spacing(way, s, mm, pairs)
         if s.get("kind") != "mat":  # a slab or footing mat has no ties and no tie hooks: those rules are for cages
             if s.get("tie_spacing_mm"):  # ties are checked only when the schedule asks for them
                 items += check_ties(dets, bars, s, mm, limits, zone)
             items += check_hooks(dets, s, mm, limits)
         items += laps
     items = [too_close(i, s, source) for i in items]
-    where = positions(bars, s, mm, pairs) if mm is not None else None
-    if where:  # every bar a check names, as the worker counts it: "the 3rd bar from the left"
+    # every bar a check names, as the worker counts it: "the 3rd bar from the left"
+    for way in ((directions(bars, s) if s.get("kind") == "mat" else [bars]) if mm is not None else []):
+        where = positions(way, s, mm, pairs)
+        if not where:
+            continue
         number = {t: p["n"] for p in where["list"] for t in p["ids"]}
         for i in items:
-            if "between" not in i and any(t in number for t in i["track_ids"]):
+            if "between" not in i and "places" not in i and any(t in number for t in i["track_ids"]):
                 i["places"] = [number[t] for t in i["track_ids"] if t in number]
                 i["side"] = where["side"]
     faults = [i for i in items if i["status"] == "fail"]

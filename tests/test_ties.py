@@ -10,6 +10,12 @@ COLUMN = {"element": "C1", "column_mm": [400, 400], "cover_mm": 30, "clear_heigh
           "tie_spacing_mm": {"end": 100, "middle": 200}, "spacing_tol_mm": 10, "hook_angle": 135}
 
 
+
+def acts(r):
+    """The fix lines without the 'check the hooks by hand' line that photos without hooks always get."""
+    from concrete_evidence.fixes import HOOKS_BY_HAND
+    return [f for f in r["fixes"] if f != HOOKS_BY_HAND]
+
 def tie(tid, y, x0=50, length=520, width=8):
     """A horizontal tie across vertical bars, at height y (px)."""
     p = [[x0, y - width / 2], [x0 + length, y - width / 2], [x0 + length, y + width / 2], [x0, y + width / 2]]
@@ -44,7 +50,7 @@ def test_ties_as_scheduled_pass():
     r = run(cage([150, 250, 350, 450]), COLUMN)
     assert r["faults"] == 0, summary(r)
     assert [c["status"] for c in checks(r, "tie_spacing")] == ["pass"]
-    assert r["fixes"] == [] and r["zone"] == "end"
+    assert acts(r) == [] and r["zone"] == "end"
 
 
 def test_a_missing_tie_gets_a_fix_instruction():
@@ -52,7 +58,7 @@ def test_a_missing_tie_gets_a_fix_instruction():
     fault = checks(r, "tie_spacing")
     assert len(fault) == 1 and fault[0]["measured"] == pytest.approx(230) and fault[0]["track_ids"] == [21, 22]
     assert fault[0]["from_mm"] == pytest.approx(100) and fault[0]["to_mm"] == pytest.approx(330)
-    assert r["fixes"] == ["Add 2 ties 100–330 mm below the top tie (gap 230 mm, max 100 mm here)."]
+    assert acts(r) == ["Add 2 ties 100–330 mm below the top tie (gap 230 mm, max 100 mm here)."]
 
 
 def test_same_gap_is_fine_in_the_middle_zone():
@@ -86,8 +92,8 @@ def test_hook_fixes_read_plainly():
     cap = cage([150, 250])
     cap["detections"].append(h)
     r = run(cap, COLUMN, face="north")
-    assert any(f.startswith("Bend not correct: re-bend the hook at the ") and f.endswith(
-        "to 135° (it is 90°; 90° hooks open in earthquakes).") for f in r["fixes"]), r["fixes"]
+    assert any(f.startswith("Check the hook ") and "isn't bent round the bar to 135°" in f
+               for f in r["fixes"]), r["fixes"]
 
 
 def test_dch_critical_length_and_short_columns():
@@ -117,3 +123,41 @@ def test_too_thin_ties_are_a_design_question():
     r = run(cage([150, 250]), {**COLUMN, "bar_diameter_mm": 32, "tie_diameter_mm": 6})
     sched = [c for c in checks(r, "schedule_vs_code") if "ties" in c["detail"]]
     assert sched and sched[0]["expected"] == 8  # max(6, 32 / 4)
+
+
+def test_one_bad_hook_among_five_good_names_its_stirrup():
+    """The jury demo: 5 stirrups with 135 degree hooks and one bent to 90. The line names that stirrup."""
+    cap = cage([100, 200, 300, 400, 500, 600])
+    for k, y in enumerate([100, 200, 300, 400, 500, 600]):
+        cls = "hook_90" if k == 3 else "hook_135"
+        cap["detections"].append(record(50 + k, cls, 0.9, (500, y, 540, y + 40), 1.0))
+    r = run(cap, {**COLUMN, "stirrup_count": 6})
+    bend = [f for f in r["fixes"] if f.startswith("Check the hook")]
+    assert bend == ["Check the hook of the 4th stirrup from the top of the photo: "
+                    "it isn't bent round the bar to 135° "
+                    "(the photo reads 90°; a hook that isn't closed opens in an earthquake)."]
+    assert r["fix_ids"][r["fixes"].index(bend[0])] == [53]
+
+
+def test_hooks_not_seen_says_check_them_by_hand():
+    """The app must never stay silent on the hooks: none seen means 'check every hook by hand', in the top 3."""
+    from concrete_evidence.fixes import HOOKS_BY_HAND, instructions
+    from concrete_evidence.views import actions_with_ids
+    checks = [{"check": "bar_count", "status": "fail", "measured": 3, "expected": 2, "track_ids": []},
+              {"check": "hooks", "status": "unknown", "measured": None, "expected": None, "track_ids": []}]
+    fixes = instructions({"checks": checks})
+    assert fixes[-1] == HOOKS_BY_HAND
+    many = {"fixes": ["a", "b", "c", HOOKS_BY_HAND], "fix_ids": [[], [], [], []]}
+    assert [t for t, _ in actions_with_ids(many, None)] == ["a", "b", HOOKS_BY_HAND]
+    seen = {"status": "ok", "hooks_135": 4, "hooks_90": 0}
+    assert HOOKS_BY_HAND not in [t for t, _ in actions_with_ids(many, seen)]
+
+
+def test_a_close_up_of_some_stirrups_does_not_number_them():
+    """Only stirrups 5 and 6 in view: counting them would say '2nd' for stirrup 6, so say where it is instead."""
+    cap = cage([200, 400])
+    cap["detections"] += [record(60, "hook_135", 0.9, (500, 200, 540, 240), 1.0),
+                          record(61, "hook_90", 0.9, (500, 400, 540, 440), 1.0)]
+    r = run(cap, {**COLUMN, "stirrup_count": 6})
+    bend = [f for f in r["fixes"] if f.startswith("Check the hook")]
+    assert len(bend) == 1 and "stirrup" not in bend[0].split(":")[0], bend
