@@ -12,10 +12,10 @@ services:
     startCommand: python 02_model_server/app.py
     healthCheckPath: /
     envVars:
-      - key: MODEL_REPO          # Hugging Face repo with the ONNX model: Diego's rebar model (trained 23 Nov)
+      - key: MODEL_REPO          # Hugging Face repo with the ONNX model: Diego's rebar model, fine-tuned for the demo (Dec)
         value: iaac-maai/concrete-evidence-rebar
       - key: MODEL_FILE          # the file in that repo
-        value: best.onnx
+        value: best_v4_demo.onnx
       - key: CLASS_RENAME        # the model says stirrup, the checker says tie
         value: stirrup=tie
       - key: HF_HOME
@@ -23,13 +23,16 @@ services:
       # Diego's stirrup model (1024 px) runs on the stirrup server below: on the free 512 MB plan this server can't
       # hold Gradio (~200 MB on Linux) and run that model (~200 MB more) at once (measured in CI, 9 Dec 2026).
       # The hook classifier stays here, loaded per photo (concrete_evidence/lazy.py). Pinned to the commit of
-      # Hugging Face PR #3, which adds both files; once that PR is merged, MODEL_REVISION can go.
+      # Hugging Face PR #4: the demo models and the hook classifier. To go back: best.onnx, best_s1024.onnx
+      # and PR #3's commit 188add6ad959879bd8ba25b1668ca5b21bcfbeb8.
       - key: STIRRUP_URL
         value: https://concrete-evidence-stirrups.onrender.com
+      - key: STIRRUP_FILE        # only the name shown with each result; the stirrup server loads the file itself
+        value: best_s1024_demo.onnx
       - key: HOOK_FILE
         value: hook_cls_m.onnx
       - key: MODEL_REVISION
-        value: 188add6ad959879bd8ba25b1668ca5b21bcfbeb8
+        value: 491f8c98eff8311c83fa9f8f294f8f79d5e4c57c
       - key: ORT_THREADS         # the free plan gives a tenth of a CPU; more threads only cost memory
         value: "1"
       - key: ORT_OPT             # lighter graph rewrites: lower peak for the bar model and hook classifier
@@ -50,9 +53,9 @@ services:
       - key: MODEL_REPO
         value: iaac-maai/concrete-evidence-rebar
       - key: STIRRUP_FILE
-        value: best_s1024.onnx
+        value: best_s1024_demo.onnx
       - key: MODEL_REVISION
-        value: 188add6ad959879bd8ba25b1668ca5b21bcfbeb8
+        value: 491f8c98eff8311c83fa9f8f294f8f79d5e4c57c
       - key: HF_HOME
         value: /tmp/hf
       - key: ORT_THREADS
