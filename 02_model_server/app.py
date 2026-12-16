@@ -105,8 +105,9 @@ def parse_rename(text: str) -> dict:
 MODEL, MODEL_NAME = load_model()
 RENAME = parse_rename(os.environ.get("CLASS_RENAME", ""))
 STIRRUP_MODEL, HOOKS = load_extra()
+STIRRUP_NAME = os.environ.get("STIRRUP_FILE", "best_s1024.onnx")
 MODELS = {"weights": MODEL_NAME, "rename": RENAME,
-          "stirrups": ((os.environ.get("STIRRUP_FILE", "best_s1024.onnx") + " on " + STIRRUP_MODEL.url) if hasattr(STIRRUP_MODEL, "url")
+          "stirrups": ((STIRRUP_NAME + " on " + STIRRUP_MODEL.url) if hasattr(STIRRUP_MODEL, "url")
                        else os.environ.get("STIRRUP_FILE")) if STIRRUP_MODEL else None,
           "hooks": os.environ.get("HOOK_FILE") if HOOKS else None}
 
