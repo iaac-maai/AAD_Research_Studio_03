@@ -48,7 +48,8 @@ export function integrity(views, earlier = []) {
 
 // Confidence routing: a fault becomes an order for the crew only when it is backed up, either a second view
 // shows the same kind of fault, or the model is sure of every piece it names. The rest go to the engineer.
-export const SURE_CONF = 0.6;
+// 0.5: on the real mat (8 Dec), best.onnx gives clear bars 0.5-0.75, median 0.6; at 0.6 only 52% count as sure, at 0.5, 83%.
+export const SURE_CONF = 0.5;
 
 // Two views agree on a fault when it is the same check and, if both measured it, about the same number (25%)
 function agree(a, b) {
