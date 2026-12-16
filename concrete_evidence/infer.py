@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from .capture import counts, record, records_from_result
+from .check import is_whole_cage
 from .check import run as run_checks
 from .markers import DEFAULT_MARKER_MM, MarkerDetector
 from .steel_width import add_steel_widths
@@ -51,7 +52,7 @@ def analyse(image: np.ndarray, schedule: dict, model, zone: str | None = None,
         if d["track_id"] is None:
             d["track_id"] = i
     found_hooks = []
-    if hooks is not None:
+    if hooks is not None and not is_whole_cage(schedule):  # on a whole cage the hooks are for a person (check.py)
         for st in [d for d in dets if d["class"] == STIRRUP and d.get("polygon")]:
             for hk in hooks.check_stirrup(image, st["polygon"]):
                 half = hk["side"] / 2

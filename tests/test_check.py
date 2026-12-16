@@ -222,3 +222,29 @@ def test_mat_double_mesh_joins_only_close_bars():
     moved = [bar(i, x, width=8) for i, x in enumerate([100, 118, 205, 250, 268])]  # a bar 30 mm off its place
     r2 = run(capture(moved), sched)
     assert "fail" in statuses(r2, "spacing")
+
+
+CAGE = {"element": "C4", "bar_diameter_mm": 6, "bar_count": 2, "bar_spacing_mm": 222, "tie_diameter_mm": 6,
+        "tie_spacing_mm": {"end": 120, "middle": 120}, "stirrup_count": 4, "cage_mm": [240, 240], "laps": False}
+
+
+def tie(tid, y):
+    p = [[80, y], [420, y], [420, y + 60], [80, y + 60]]
+    return record(tid, "tie", 0.9, (80, y, 420, y + 60), 1.0, p)
+
+
+def test_a_short_cage_seen_whole_counts_all_its_bars_and_stirrups():
+    dets = [bar(i, x, width=6) for i, x in enumerate((100, 170, 200, 400))]  # the far bar right beside a near one
+    dets += [tie(10 + i, 150 + 120 * i) for i in range(4)]
+    dets.append(record(19, "tie", 0.4, (300, 300, 380, 360), 1.0, [[300, 300], [380, 300], [380, 360]]))  # a scrap
+    r = run(capture(dets + [hook(20, "hook_90")]), CAGE)
+    assert statuses(r, "bar_count") == ["pass"] and statuses(r, "tie_count") == ["pass"]
+    assert not statuses(r, "hook_angle") and statuses(r, "hooks") == ["unknown"]  # never a pass or a fail on a hook
+    assert any("by hand" in f for f in r["fixes"])
+    assert not any(f.startswith(("Move", "Add", "Count")) for f in r["fixes"])
+
+
+def test_a_short_cage_cut_off_asks_for_another_photo():
+    dets = [bar(i, 100 + 100 * i, width=6) for i in range(3)] + [tie(10, 150), tie(11, 270)]
+    r = run(capture(dets), CAGE)
+    assert statuses(r, "bar_count") == ["unknown"] and statuses(r, "tie_count") == ["unknown"]

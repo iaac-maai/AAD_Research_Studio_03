@@ -462,6 +462,39 @@ def too_close(item: dict, s: dict, source: str) -> dict:
                       "the engineer decides"}
 
 
+def is_whole_cage(s) -> bool:
+    """The schedule describes a short cage that fits whole in one photo (its size and its number of stirrups)."""
+    return s.get("kind") != "mat" and bool(s.get("cage_mm") and s.get("stirrup_count") and s.get("bar_count"))
+
+
+def whole_cage(items, dets, bars, s, mm) -> list[dict]:
+    """A short cage photographed whole (the schedule says cage_mm and stirrup_count): the photo shows the far side
+    through the near one. So count every corner bar and every stirrup against the cage, not against one face, and
+    don't report distances: bars at different depths have no common scale. The hooks go to a person: on our own cage
+    the classifier read plain corners as hooks (17 Dec), so it neither passes nor fails one here."""
+    total = 4 * (int(s["bar_count"]) - 1)  # square, the corner bars shared by two faces
+    where = positions(bars, s, mm)  # no laps: a far bar beside a near one is another corner, not a lap
+    seen = len(where["list"]) if where else len(bars)
+    widths = [max(d.get("size_px") or (0, 0)) for d in dets if d.get("class") == TIE]
+    ties = sum(w >= 0.5 * max(widths) for w in widths)  # a scrap of an outline is not one more stirrup
+    want = int(s["stirrup_count"])
+    again = "take the photo again with the whole cage in view"
+    out = [i for i in items if i["check"] not in ("bar_count", "spacing", "tie_spacing", "hooks", "hook_angle",
+                                                   "hook_tail", "lap_length")]
+    if seen == total:
+        out.append(_item("bar_count", "pass", f"{seen} main bars in the cage, as drawn", seen, total))
+    else:
+        out.append(_item("bar_count", "unknown", f"{seen} of {total} main bars seen: {again}", seen, total))
+    if ties == want:
+        out.append(_item("tie_count", "pass", f"{ties} stirrups, as drawn", ties, want))
+    else:
+        out.append(_item("tie_count", "unknown", f"{ties} stirrups seen, {want} on the drawing: {again}", ties, want))
+    out.append(_item("spacing", "unknown", "distances can't be read when the cage is seen at an angle: use a tape"))
+    out.append(_item("hooks", "unknown", "the hooks can't be read reliably in this photo: check each one by hand")
+               | {"by_hand": True})
+    return out
+
+
 def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None = None) -> dict:
     """All checks for one capture. Returns a result that waits for a person's review.
 
@@ -497,6 +530,8 @@ def run(capture: dict, schedule: dict, zone: str | None = None, face: str | None
                 items += check_ties(dets, bars, s, mm, limits, zone)
             items += check_hooks(dets, s, mm, limits)
         items += laps
+        if is_whole_cage(s):
+            items = whole_cage(items, dets, bars, s, mm)
     items = [too_close(i, s, source) for i in items]
     where = positions(bars, s, mm, pairs) if mm is not None else None
     if where:  # every bar a check names, as the worker counts it: "the 3rd bar from the left"

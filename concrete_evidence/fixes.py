@@ -147,6 +147,10 @@ def instructions(result: dict, with_ids: bool = False) -> list:
         if text:
             out.append((text, item.get("track_ids", [])))
     for item in items:
+        if item.get("by_hand"):  # a short cage seen whole (check.whole_cage): the hooks are for a person
+            n = next((i["expected"] for i in items if i["check"] == "tie_count"), None)
+            out.append((f"Check the hooks of all {n} stirrups by hand: each must bend round its bar to 135°.", []))
+    for item in items:
         if item.get("near_limit"):
             text = _measure(item)
             if text:
