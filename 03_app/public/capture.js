@@ -9,22 +9,36 @@ const STEADY_SAMPLES = 4; // ~1.2 s still before the picture is taken
 const MIN_SHARP = 18; // Laplacian variance on a 192 px sample: below this the frame is blurred
 const SIDE_MIN = 25, SIDE_MAX = 75; // degrees of turn for a side view
 
-// The drawings to choose from. MC1 is the team's mock-up (cage_mockup.py): a 300 x 300 column, all Ø6.
+// The drawings to choose from with no drawing to hand: Eurocode reference details, then the team's mock-up.
+// Columns: EN 1998-1 (EC8) DCM 5.4.3.2.2: critical-zone ties s <= min(b0/2, 175, 8 dbL), 135° hooks, 10 dbw tails,
+// tie Ø >= max(6, dbL/4); outside it EN 1992-1-1 (EC2) 9.5.3: s <= min(20 dbL, b, 400). Mats: EC2 9.3.1.1, s <= 3h and 400.
+const TOL = { spacing_tol_mm: 25, diameter_tol_mm: 5 };
+const COL = { cover_mm: 30, clear_height_mm: 3000, ductility: "DCM", hook_angle: 135, hook_tail_factor: 10, ...TOL };
 const PRESETS = {
-  "Mock-up MC1": {
-    element: "MC1 (mock-up)", column_mm: [300, 300], cover_mm: 30, clear_height_mm: 3000, ductility: "DCM",
-    bar_diameter_mm: 6, bar_count: 3, tie_diameter_mm: 6, tie_spacing_mm: { end: 45, middle: 90 },
-    spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
-  },
-  "Mat mock-up": { // slab mat MS1 of the mock-up drawing (sheet 1, rev E): 5 Ø6 @ 150 each way, no ties or hooks
-    element: "Mat (mock-up)", kind: "mat", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5,
-    spacing_tol_mm: 25, diameter_tol_mm: 5,
-  },
-  "Column 400": {
-    element: "Column C1", column_mm: [400, 400], cover_mm: 30, clear_height_mm: 3000, ductility: "DCM",
-    bar_diameter_mm: 12, bar_count: 3, tie_diameter_mm: 8, tie_spacing_mm: { end: 90, middle: 180 },
-    spacing_tol_mm: 25, diameter_tol_mm: 5, hook_angle: 135, hook_tail_factor: 10,
-  },
+  "Column 300 × 300 · 8 Ø12 · EC8": { ...COL, element: "Column 300 (EC8 DCM)", column_mm: [300, 300],
+    bar_diameter_mm: 12, bar_count: 3, tie_diameter_mm: 6, tie_spacing_mm: { end: 90, middle: 180 },
+    ref: "EC8 5.4.3.2.2: ties Ø6, 90 at the ends (8 × 12 = 96), 180 in the middle; 135° hooks" },
+  "Column 400 × 400 · 12 Ø16 · EC8": { ...COL, element: "Column 400 (EC8 DCM)", column_mm: [400, 400],
+    bar_diameter_mm: 16, bar_count: 4, tie_diameter_mm: 8, tie_spacing_mm: { end: 125, middle: 250 },
+    ref: "EC8 5.4.3.2.2: ties Ø8, 125 at the ends (8 × 16 = 128), 250 in the middle; 135° hooks" },
+  "Column 500 × 500 · 12 Ø20 · EC8": { ...COL, element: "Column 500 (EC8 DCM)", column_mm: [500, 500],
+    bar_diameter_mm: 20, bar_count: 4, tie_diameter_mm: 8, tie_spacing_mm: { end: 150, middle: 300 },
+    ref: "EC8 5.4.3.2.2: ties Ø8, 150 at the ends (175 max, 8 × 20 = 160), 300 in the middle; 135° hooks" },
+  "Column 300 × 300 · 4 Ø16 · EC2, no seismic": { ...COL, element: "Column 300 (EC2)", column_mm: [300, 300],
+    ductility: "none", hook_angle: 90, bar_diameter_mm: 16, bar_count: 2, tie_diameter_mm: 6,
+    tie_spacing_mm: { end: 180, middle: 300 },
+    ref: "EC2 9.5.3: ties Ø6 at 300 (min of 20 × 16, 300, 400), × 0.6 = 180 near the ends" },
+  "Slab mat · Ø8 @ 150 b.w. · EC2": { kind: "mat", element: "Slab 150 (EC2)", bar_diameter_mm: 8, bar_spacing_mm: 150, ...TOL,
+    ref: "EC2 9.3.1.1: slab 150 thick, Ø8 @ 150 each way (max 3h = 450, and 400)" },
+  "Slab mat · Ø10 @ 200 b.w. · EC2": { kind: "mat", element: "Slab 200 (EC2)", bar_diameter_mm: 10, bar_spacing_mm: 200, ...TOL,
+    ref: "EC2 9.3.1.1: slab 200 thick, Ø10 @ 200 each way (max 400)" },
+  "Footing mat · Ø12 @ 150 b.w. · EC2": { kind: "mat", element: "Footing (EC2)", bar_diameter_mm: 12, bar_spacing_mm: 150, ...TOL,
+    ref: "EC2 9.8.2: footing bottom mat, Ø12 @ 150 each way" },
+  // the team's mock-up (cage_mockup.py, mat sheet Rev F), kept for testing on the real model
+  // cage C4 as built (CAGE_C4_as_built, 14 Dec): 4 corner Ø6 bars at 222 c/c, 4 stirrups Ø6 @ 120 (rebuilt), 135° hooks, 240 outside
+  "Mock-up cage C4 (test)": { ...COL, element: "C4 (mock-up)", bar_diameter_mm: 6, bar_count: 2, column_mm: [300, 300],
+    tie_diameter_mm: 6, tie_spacing_mm: { end: 120, middle: 120 }, laps: false, stirrup_count: 4 },
+  "Mock-up mat MS1 (test)": { kind: "mat", element: "Mat (mock-up)", bar_diameter_mm: 6, bar_spacing_mm: 150, bar_count: 5, ...TOL },
 };
 const SIZES = [6, 8, 10, 12, 16, 20, 25];
 const READ_SIDE = 1280, READ_WAIT_MS = 40000; // the drawing photo: size sent, and how long the page waits
@@ -40,7 +54,7 @@ const COLUMN_STEPS = [
 ];
 let STEPS = COLUMN_STEPS;
 
-const state = { chosen: false, preset: "Mock-up MC1", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
+const state = { chosen: false, preset: "Mock-up cage C4 (test)", face: "A", zone: "end", bar: 6, count: 3, frames: [], step: 0, heading: null, h0: null };
 
 // Opened from a project's check page ("Walk round instead"): use that column's schedule, face, zone and project
 const HAND = (() => { try { return JSON.parse(sessionStorage.getItem("ce-walk") || "null"); } catch { return null; } })();
@@ -143,20 +157,28 @@ function render() {
   $("shoot").textContent = mine.length ? "Add another drawing" : "Add the drawing";
   chips($("mine"), mine, () => (state.chosen ? state.preset : null),
     (v) => { choose(v, "Your drawing"); showRead(v); });
-  chips($("preset"), EXAMPLES.filter((k) => PRESETS[k]), () => (state.chosen ? state.preset : null),
-    (v) => { choose(v, "Example"); showRead(null); });
+  const sel = $("preset"); // one dropdown of reference details
+  if (!sel.options.length) {
+    sel.append(new Option("Choose a reference detail…", ""));
+    for (const k of EXAMPLES) sel.append(new Option(k, k));
+    sel.onchange = () => { if (!sel.value) return; choose(sel.value, "Reference detail"); showRead(null);
+      $("read-src").textContent = PRESETS[sel.value].ref || ""; render(); };
+  }
+  sel.value = state.chosen && EXAMPLES.includes(state.preset) ? state.preset : "";
   $("read").hidden = !state.chosen;
   $("column-only").hidden = isMat();
   // each size is the bar's end drawn life size: hold the real bar to the screen and tap the one that matches
   chips($("bar"), SIZES, () => state.bar, (v) => { state.bar = v; },
     (v) => `<i style="width:${life(v)}px;height:${life(v)}px"></i>Ø${v}`);
-  chips($("count"), [2, 3, 4, 5, 6], () => state.count, (v) => { state.count = v; });
+  // asked as the drawing gives it (all the bars, e.g. "8 Ø12"); the check wants bars per face, corners included:
+  // a square cage with the bars spread evenly has total / 4 + 1 on each face
+  chips($("count"), [4, 8, 12, 16, 20], () => (state.count - 1) * 4, (v) => { state.count = v / 4 + 1; });
   if (!state.chosen) return;
   const s = schedule();
   const mm = (x) => (x ? `${x} mm` : "?");
   $("sum").textContent = isMat()
     ? `${s.element}: Ø${s.bar_diameter_mm} bars every ${mm(s.bar_spacing_mm)}${s.bar_count ? `, ${s.bar_count} each way` : ""}`
-    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${s.bar_count} × Ø${s.bar_diameter_mm} on each side` +
+    : `${s.element}${s.column_mm ? ` · ${s.column_mm.join(" × ")}` : ""} · ${(s.bar_count - 1) * 4} × Ø${s.bar_diameter_mm} (${s.bar_count} on each face)` +
       (s.hook_angle ? ` · ${s.hook_angle}° hooks` : "");
   $("start").textContent = isMat() ? "Looks right · Step 2: one photo from above" : "Looks right · Step 2: walk round";
 }
@@ -210,7 +232,7 @@ async function readDrawing(input) {
     $("read-status").textContent = r.note || "";
     say("Drawing read. Check the numbers.");
   } catch (err) {
-    $("read-status").textContent = `Couldn't read that drawing (${err.message.replace(/\.$/, "")}). Try a straighter, closer photo, or pick a saved one below.`;
+    $("read-status").textContent = `Couldn't read that drawing (${err.message.replace(/\.$/, "")}). ${pdf ? "Try the PDF again" : "Try a straighter, closer photo"}, or pick a reference below.`;
   }
   render();
 }
@@ -434,12 +456,18 @@ async function finish() {
 }
 
 // ---------- 4. The answer ----------
+// The action verbs (move, remove, check, replace...) stand out, so a worker sees what to do at a glance.
+const DO = /\b(remove|move|check|replace|swap|add|measure|count|re-bend|bend|ask)\b/gi;
+function keyWords(text) {
+  return `<span>${escapeHtml(text).replace(DO, '<b class="kw-do">$1</b>')}</span>`; // one flex item next to the number
+}
+
 async function showResult(r) {
   show("result");
   $("verdict").className = `verdict ${r.light.colour}`;
   $("headline").textContent = r.light.headline;
   $("acts").innerHTML = "";
-  for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { textContent: a }));
+  for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { innerHTML: keyWords(a) }));
   const flags = [...r.integrity.flags, ...r.retake.map((x) => `retake ${x}`)];
   $("engineer").hidden = !flags.length;
   $("flags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");

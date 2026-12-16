@@ -26,6 +26,15 @@ const NUM = (v) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+// A spacing as written: "Ø6 @ 150" → 150, "Ø8 c/15" or "Ø8 a 15" (cm) → 150; a plain number stays as it is
+const SPACING = (v) => {
+  if (typeof v !== "string") return NUM(v);
+  const m = v.match(/(?:@|c\/|a)\s*(\d+(?:[.,]\d+)?)/i);
+  if (!m) return NUM(v);
+  const n = NUM(m[1]);
+  return n && /c\/|a/i.test(v) && n <= 50 ? n * 10 : n;
+};
+
 // The model's text → the JSON object in it (models sometimes wrap it in prose or ``` fences)
 export function jsonIn(text) {
   if (text && typeof text === "object") return text;
@@ -51,7 +60,7 @@ export function toSchedule(c) {
   const mat = String(c.kind || "").toLowerCase() === "mat";
   if (mat) { // a mat: bar size and spacing as drawn, bars per direction if drawn; no column, ties or hooks
     put("element", v.element || "Mat");
-    put("bar_spacing_mm", NUM(c.bar_spacing_mm));
+    put("bar_spacing_mm", SPACING(c.bar_spacing_mm));
     const n = NUM(c.bars_per_direction);
     if (n && Number.isInteger(n)) put("bar_count", n);
     return { kind: "mat", values: v, source_text: String(c.source_text || "").slice(0, 300),
@@ -61,7 +70,7 @@ export function toSchedule(c) {
   let face = NUM(c.bars_per_face);
   if (!face && total && total % 4 === 0 && v.column_mm && v.column_mm[0] === v.column_mm[1]) face = total / 4 + 1;
   if (face && Number.isInteger(face)) put("bar_count", face);
-  const end = NUM(c.tie_spacing_end_mm), mid = NUM(c.tie_spacing_middle_mm);
+  const end = SPACING(c.tie_spacing_end_mm), mid = SPACING(c.tie_spacing_middle_mm);
   if (end || mid) put("tie_spacing_mm", { end: end || mid, middle: mid || end });
   // bar spacing, derived: (side - 2 cover - 2 tie - bar) / (bars per face - 1)
   if (v.column_mm && v.cover_mm && v.tie_diameter_mm && v.bar_diameter_mm && v.bar_count > 1) {
@@ -76,7 +85,9 @@ export function toSchedule(c) {
 
 export function readColumns(modelText) {
   const j = jsonIn(modelText);
-  const cols = Array.isArray(j?.columns) ? j.columns : [];
+  // models sometimes split them: {"columns": [...], "mats": [...]}; take every list of objects, mats marked as mats
+  const cols = Object.entries(j && typeof j === "object" ? j : {}).flatMap(([key, list]) => !Array.isArray(list) ? []
+    : list.filter((c) => c && typeof c === "object").map((c) => (/mat/i.test(key) && !c.kind ? { ...c, kind: "mat" } : c)));
   return cols.filter((c) => c && typeof c === "object").map(toSchedule)
     .filter((c) => c.values.bar_diameter_mm || c.values.column_mm || c.values.tie_spacing_mm || c.values.bar_spacing_mm);
 }

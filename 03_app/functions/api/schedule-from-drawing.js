@@ -37,9 +37,11 @@ export async function onRequestPost({ request, env }) {
     }
     // never hang the page: after READ_TIMEOUT_MS the person is told, and picks a saved drawing instead
     const out = await within(env.AI.run(DRAWING_MODEL, {
-      messages: [{ role: "system", content: PROMPT }, { role: "user", content }], max_tokens: 700, temperature: 0,
+      messages: [{ role: "system", content: PROMPT }, { role: "user", content }], max_tokens: 1500, temperature: 0,
     }), READ_TIMEOUT_MS);
     const columns = readColumns(out?.response ?? out);
+    const raw = String(typeof (out?.response ?? out) === "string" ? (out?.response ?? out) : JSON.stringify(out?.response ?? out));
+    if (!columns.length) console.log(JSON.stringify({ drawing_read: "empty", chars: raw.length, head: raw.slice(0, 300), tail: raw.slice(-200) }));
     console.log(JSON.stringify({ drawing_read: "ok", pdf, ms: Date.now() - started, columns: columns.length, bytes: file.size }));
     return Response.json({ columns, note: columns.length ? NOTE : `No column or mat schedule found in this ${pdf ? "PDF" : "photo"}.` });
   } catch (err) {
