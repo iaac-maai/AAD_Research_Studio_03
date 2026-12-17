@@ -12,6 +12,9 @@ export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
 
+  // One app, one look: the older pages open the three steps. The engineer's link to one check (/check?check=…) still works.
+  if (isOldPage(request, url)) return Response.redirect(new URL("/capture", url).toString(), 302);
+
   if (PUBLIC_PATHS.includes(url.pathname)) {
     return next();
   }
@@ -45,6 +48,13 @@ export async function onRequest(context) {
   const out = new Response(res.body, res);
   out.headers.append("Set-Cookie", guest.cookie);
   return out;
+}
+
+const OLD_PAGES = ["/", "/index", "/index.html", "/project-new", "/project-new.html"];
+export function isOldPage(request, url) {
+  if (request.method !== "GET") return false;
+  if (OLD_PAGES.includes(url.pathname)) return true;
+  return ["/check", "/check.html"].includes(url.pathname) && !url.searchParams.has("check");
 }
 
 // The cookie holds a hash of the password, never the password itself
