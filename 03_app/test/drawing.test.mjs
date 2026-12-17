@@ -36,3 +36,12 @@ test("not a drawing: nothing", () => {
   assert.deepEqual(readColumns('{"columns":[]}'), []);
   assert.deepEqual(readColumns("I can't read this"), []);
 });
+
+test("a short cage with its number of stirrups written: the whole cage is checked; a full column never is", () => {
+  const c4 = { kind: "column", element: "C4", column_mm: [240, 240], bars_total: 4, bar_diameter_mm: 6, tie_diameter_mm: 6,
+    tie_spacing_end_mm: 120, tie_spacing_middle_mm: 120, stirrups_total: 4 };
+  assert.equal(toSchedule(c4).values.stirrup_count, 4);
+  assert.deepEqual(toSchedule(c4).values.cage_mm, [240, 240]);
+  assert.equal(toSchedule({ ...c4, stirrups_total: undefined }).values.cage_mm, undefined);
+  assert.equal(toSchedule({ ...c4, stirrups_total: 25 }).values.stirrup_count, undefined); // 24 x 120 mm: 2.9 m tall
+});

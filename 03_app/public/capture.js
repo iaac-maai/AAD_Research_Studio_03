@@ -51,6 +51,9 @@ const MAT_STEPS = [
 const COLUMN_STEPS = [
   { view: "front", say: "Face a flat side of the cage, not a corner. Fit the whole cage in the picture, then hold still." },
 ];
+const SHORT_CAGE_STEPS = [
+  { view: "front", say: "Stand at a corner of the cage, a little above it. Fill the picture with the whole cage, then hold still." },
+];
 const WALK_ROUND_STEPS = [
   { view: "front", say: "Stand in front of the cage. Fit the whole cage in the picture, then hold still." },
   { view: "side1", say: "Walk an eighth of the way round to one side, still facing the cage. Hold still." },
@@ -137,8 +140,12 @@ function chips(el, values, get, set, label = (v) => v, extra) {
 const OUTER_MM = { 6: 6.5 };
 
 // What is checked: the main bars only. The tie size helps place the bars, then ties leave the schedule entirely.
+// A short cage (a mock-up) whose size and number of stirrups are on the drawing: same test as check.py's is_whole_cage
+const isShortCage = (p) => p?.kind !== "mat" && Boolean(p?.cage_mm && p?.stirrup_count);
+
 function schedule() {
   const p = placed();
+  if (isShortCage(p)) return p; // the whole cage is in the photo: its stirrups are counted, its spacing checked against the code
   delete p.tie_spacing_mm;
   delete p.tie_diameter_mm;
   return p;
@@ -350,7 +357,7 @@ async function startGuide() {
   torch = { track: stream.getVideoTracks()[0], on: false, dark: 0 };
   torch.can = Boolean(torch.track?.getCapabilities?.().torch); // Android Chrome: yes; iPhone browsers: no
   state.frames = []; state.step = 0; state.h0 = null;
-  STEPS = isMat() ? MAT_STEPS : COLUMN_STEPS;
+  STEPS = isMat() ? MAT_STEPS : isShortCage(PRESETS[state.preset]) ? SHORT_CAGE_STEPS : COLUMN_STEPS;
   show("guide");
   nextStep();
   timer = setInterval(tick, 300);
@@ -579,7 +586,7 @@ async function showResult(r) {
   show("result");
   $("verdict").className = `verdict ${r.light.colour}`;
   // No count in the headline: the photo can mark more spots than the list shows, so two numbers would clash
-  const head = r.light.colour === "green" ? r.light.headline : "Fix";
+  const head = r.light.colour === "green" || !r.actions.length ? r.light.headline : "Fix";
   $("headline").textContent = head;
   $("acts").innerHTML = "";
   for (const a of r.actions) $("acts").append(Object.assign(document.createElement("li"), { innerHTML: keyWords(a) }));

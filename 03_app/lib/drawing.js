@@ -14,7 +14,8 @@ column or mat shown. Fields, all in millimetres: "kind" ("column" or "mat"),
 "bar_spacing_mm" (mats: the bar spacing, e.g. "Ø12 @ 150" or "Ø12 c/15" = 150), "bars_per_direction" (mats: if drawn),
 "bars_total" (all main bars in the section), "bars_per_face" (if written or clearly drawn), "bar_diameter_mm",
 "tie_diameter_mm" (stirrups / ties / cercos), "tie_spacing_end_mm" (end or critical zone), "tie_spacing_middle_mm",
-"hook_angle" (90, 135 or 180), "clear_height_mm", "source_text" (the exact words or numbers you read them from).
+"hook_angle" (90, 135 or 180), "stirrups_total" (how many stirrups / ties the column has in all: look for
+"4 stirrups" in the text, the stirrup row's "No." in the bar schedule, or the numbers on the stirrups in the elevation), "cage_outside_mm" ([width, depth] outside the stirrups, if written), "clear_height_mm", "source_text" (the exact words or numbers you read them from).
 Notation: "8Ø16" = 8 bars of 16 mm in total; "4H16" = 4 bars of 16 mm; "40x40" on Spanish drawings is cm = 400 x 400 mm;
 "cØ8 c/15" or "Ø8 a 15" = ties 8 mm every 15 cm = 150 mm; "c/10-20" = 100 mm at the ends, 200 mm in the middle;
 "Ø6 @ 45" = ties 6 mm every 45 mm; "r = 3 cm" or "cover 30" = cover 30 mm; one spacing only = the same in both zones.
@@ -43,6 +44,8 @@ export function jsonIn(text) {
   if (start < 0 || end <= start) return null;
   try { return JSON.parse(s.slice(start, end + 1)); } catch { return null; }
 }
+
+export const SHORT_CAGE_MM = 1000;
 
 // One column as read → { values, source_text, missing }
 export function toSchedule(c) {
@@ -76,6 +79,15 @@ export function toSchedule(c) {
   if (v.column_mm && v.cover_mm && v.tie_diameter_mm && v.bar_diameter_mm && v.bar_count > 1) {
     put("bar_spacing_mm", Math.round((Math.min(...v.column_mm) - 2 * v.cover_mm - 2 * v.tie_diameter_mm
       - v.bar_diameter_mm) / (v.bar_count - 1)));
+  }
+  // A short cage, whole in one photo (a mock-up): the checker then counts all its bars and stirrups
+  // (concrete_evidence/check.py, whole_cage). Only when the number of stirrups is on the drawing and they fill under 1 m.
+  const n = NUM(c.stirrups_total);
+  const out = Array.isArray(c.cage_outside_mm) ? c.cage_outside_mm.map(NUM) : [];
+  const cage = out.length === 2 && out.every(Boolean) ? out : v.column_mm;
+  if (n && Number.isInteger(n) && n >= 2 && cage && v.tie_spacing_mm && (n - 1) * v.tie_spacing_mm.middle <= SHORT_CAGE_MM) {
+    v.stirrup_count = n;
+    v.cage_mm = cage;
   }
   const wanted = ["element", "column_mm", "cover_mm", "bar_diameter_mm", "bar_count", "tie_diameter_mm",
     "tie_spacing_mm", "hook_angle", "clear_height_mm"];
